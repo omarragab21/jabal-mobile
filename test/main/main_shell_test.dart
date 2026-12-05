@@ -1,3 +1,4 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/features/main/presentation/widgets/app_bottom_nav_bar.dart';
 import 'package:dr_jabel/features/home/presentation/pages/home_page.dart';
@@ -8,12 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/test_app.dart';
 
-const _session = {
-  StorageKeys.onboardingSeen: true,
-  StorageKeys.authToken: 'mock-token-1',
-  StorageKeys.authUser:
-      '{"id":"1","name":"Ahmad Ali","phone":"+962791234567","email":null}',
-};
+const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 
 double _x(WidgetTester t, String label) =>
     t.getCenter(find.text(label).last).dx;

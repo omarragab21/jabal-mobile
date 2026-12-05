@@ -100,7 +100,7 @@ class _EditTextPageState<T> extends State<EditTextPage<T>> {
               if (state.failure != null) ...[
                 SizedBox(height: 8.h),
                 Text(
-                  'profile.save_failed'.tr(context: context),
+                  AuthMessages.failureText(context, state.failure!),
                   key: const ValueKey('save-failed'),
                   style: AppTextStyles.textSmRegular.copyWith(
                     color: AppColors.error,

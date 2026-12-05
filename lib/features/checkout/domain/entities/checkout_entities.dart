@@ -1,20 +1,23 @@
 import 'package:equatable/equatable.dart';
 
-/// What the checkout page needs from the server before it can show prices.
+/// The store's rules the checkout page needs before it can show prices.
 class CheckoutOptions extends Equatable {
   const CheckoutOptions({
-    required this.walletBalance,
     required this.deliveryFee,
-    this.applePayAvailable = true,
+    this.freeDeliveryThreshold = 0,
+    this.taxRate = 0,
   });
 
-  /// Money the customer holds in their wallet.
-  final double walletBalance;
   final double deliveryFee;
-  final bool applePayAvailable;
+
+  /// Products worth this much or more are delivered free; 0 means never.
+  final double freeDeliveryThreshold;
+
+  /// Tax percentage charged on the products after the discount code.
+  final double taxRate;
 
   @override
-  List<Object?> get props => [walletBalance, deliveryFee, applePayAvailable];
+  List<Object?> get props => [deliveryFee, freeDeliveryThreshold, taxRate];
 }
 
 /// A discount code that was accepted: how much it takes off.
@@ -28,14 +31,14 @@ class PromoDiscount extends Equatable {
   List<Object?> get props => [code, amount];
 }
 
-/// Every amount of the order, from the cart to what is paid now.
+/// Every amount of the order, as expected before the server confirms it.
 class CheckoutPricing extends Equatable {
   const CheckoutPricing({
     required this.subtotal,
     required this.savings,
     required this.promoDiscount,
     required this.deliveryFee,
-    required this.walletUsed,
+    required this.tax,
     required this.total,
   });
 
@@ -46,15 +49,10 @@ class CheckoutPricing extends Equatable {
   final double savings;
   final double promoDiscount;
   final double deliveryFee;
+  final double tax;
 
-  /// Taken from the wallet.
-  final double walletUsed;
-
-  /// The order's value: subtotal - promo + delivery.
+  /// subtotal - promo + tax + delivery.
   final double total;
-
-  /// What is still to pay after the wallet.
-  double get payable => total - walletUsed;
 
   @override
   List<Object?> get props => [
@@ -62,7 +60,7 @@ class CheckoutPricing extends Equatable {
     savings,
     promoDiscount,
     deliveryFee,
-    walletUsed,
+    tax,
     total,
   ];
 }
@@ -78,57 +76,45 @@ class OrderLineRequest extends Equatable {
   List<Object?> get props => [productId, quantity];
 }
 
-/// The order the customer confirmed.
+/// The order the customer confirmed, paid in cash on delivery.
 class PlaceOrderRequest extends Equatable {
   const PlaceOrderRequest({
     required this.lines,
-    required this.addressId,
-    required this.addressLabel,
-    required this.addressDetails,
-    required this.paymentMethod,
-    required this.pricing,
+    required this.shippingAddress,
+    required this.shippingCost,
     this.promoCode,
-    this.useWallet = false,
+    this.notes,
   });
 
   final List<OrderLineRequest> lines;
 
-  /// Set when the place is one of the saved addresses.
-  final String? addressId;
-  final String addressLabel;
-  final String addressDetails;
-  final String paymentMethod;
-  final CheckoutPricing pricing;
+  /// The place and who receives it, as one text.
+  final String shippingAddress;
+  final double shippingCost;
   final String? promoCode;
-  final bool useWallet;
+
+  /// Notes for the courier.
+  final String? notes;
 
   @override
   List<Object?> get props => [
     lines,
-    addressId,
-    addressLabel,
-    addressDetails,
-    paymentMethod,
-    pricing,
+    shippingAddress,
+    shippingCost,
     promoCode,
-    useWallet,
+    notes,
   ];
 }
 
 /// An order the server accepted.
 class PlacedOrder extends Equatable {
-  const PlacedOrder({required this.id, required this.number, this.gatewayUrl});
+  const PlacedOrder({required this.id, required this.number});
 
   final String id;
 
-  /// What the customer sees, `ORD-2026-010`.
+  /// What the customer sees, `ORD-OQZR27P297`.
   final String number;
 
-  /// Set when the payment continues in the gateway page.
-  final String? gatewayUrl;
-
-  bool get needsGateway => gatewayUrl != null;
-
   @override
-  List<Object?> get props => [id, number, gatewayUrl];
+  List<Object?> get props => [id, number];
 }

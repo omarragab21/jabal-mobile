@@ -1,3 +1,4 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/config/app_links.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/widgets/app_menu_row.dart';
@@ -15,16 +16,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/test_app.dart';
 
-const _session = {
-  StorageKeys.onboardingSeen: true,
-  StorageKeys.authToken: 'mock-token-1',
-  StorageKeys.authUser:
-      '{"id":"1","name":"Ahmad Ali","phone":"+962791234567","email":"ahmad@example.com"}',
-};
+const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 const _english = {..._session, StorageKeys.languageCode: 'en'};
 
 /// A store with only a WhatsApp number.
@@ -83,14 +80,13 @@ void main() {
         );
         // the name and the phone are not shown on the account tab
         expect(find.byKey(const ValueKey('account-name')), findsNothing);
-        expect(find.text('Ahmad Ali'), findsNothing);
+        expect(find.text('Sara Ali'), findsNothing);
         expect(find.text('+962791234567'), findsNothing);
 
         // order and labels (orders and reminders are not here)
         final order = [
           ('menu-personal-info', 'المعلومات الشخصية'),
           ('menu-addresses', 'عناوين التوصيل'),
-          ('menu-cards', 'بطاقات الدفع'),
           ('menu-support', 'الدعم والمساعدة'),
           ('menu-policies', 'السياسات'),
           ('menu-community', 'انضم إلى مجتمع جبل'),
@@ -170,170 +166,111 @@ void main() {
   });
 
   group('personal information', () {
-    testWidgets('rows show the details; "not set" for the rest', (
-      tester,
-    ) async {
-      await pumpApp(tester, _session);
+    Future<void> open(WidgetTester tester, {FakeAccount? account}) async {
+      await pumpApp(tester, _session, account: account);
       await _openAccount(tester, 'حسابي');
       await _tapRow(tester, 'menu-personal-info');
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('rows show the server profile and when it was created', (
+      tester,
+    ) async {
+      final account = FakeAccount()..user = fakeUser(name: 'From Server');
+      await open(tester, account: account);
       expect(find.byType(PersonalInfoPage), findsOneWidget);
       expect(_title('المعلومات الشخصية'), findsOneWidget);
-      expect(find.text('Ahmad Ali'), findsOneWidget);
-      expect(find.text('ahmad@example.com'), findsOneWidget);
+      expect(find.text('From Server'), findsOneWidget);
+      expect(find.text(fakeEmail), findsOneWidget);
       expect(find.text('+962791234567'), findsOneWidget);
-      expect(find.text('غير محدد'), findsNWidgets(2)); // gender, birth date
-      expect(find.byType(InfoRow), findsNWidgets(5));
+      expect(find.byKey(const ValueKey('member-since')), findsOneWidget);
+      expect(find.textContaining('مارس'), findsOneWidget);
+      expect(find.byType(InfoRow), findsNWidgets(4));
       // e-mail and phone read left to right
       expect(
-        tester.widget<Text>(find.text('ahmad@example.com')).textDirection,
+        tester.widget<Text>(find.text(fakeEmail)).textDirection,
         TextDirection.ltr,
       );
     });
 
-    testWidgets(
-      'change the name: validated, saved, and shown on the account tab',
-      (tester) async {
-        await pumpApp(tester, _session);
-        await _openAccount(tester, 'حسابي');
-        await _tapRow(tester, 'menu-personal-info');
-        await tester.tap(find.text('Ahmad Ali'));
-        await tester.pumpAndSettle();
-        expect(_title('تعديل الاسم'), findsOneWidget);
-        expect(
-          tester.widget<TextField>(_fields()).controller?.text,
-          'Ahmad Ali',
-        );
-
-        await tester.enterText(_fields(), 'A');
-        await tester.pump();
-        expect(
-          find.text('الاسم قصير جدًا'),
-          findsNothing,
-        ); // not before a first try
-        await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
-        await tester.pumpAndSettle();
-        expect(find.text('الاسم قصير جدًا'), findsOneWidget);
-        await tester.enterText(_fields(), 'Ahmad 5');
-        await tester.pump();
-        expect(
-          find.text('الاسم يجب أن يحتوي على حروف فقط'),
-          findsOneWidget,
-        ); // live now
-
-        await tester.enterText(_fields(), '  Sara   Omar ');
-        await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Sara Omar'),
-          findsOneWidget,
-        ); // back on the list, updated
-        await tester.tap(
-          find
-              .descendant(
-                of: find.byType(AppPageHeader),
-                matching: find.byType(InkResponse),
-              )
-              .first,
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Sara Omar'), findsNothing); // not on the account tab
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString(StorageKeys.authUser), contains('Sara Omar'));
-      },
-    );
-
-    testWidgets('change the e-mail: format checked, typed left to right', (
-      tester,
-    ) async {
-      await pumpApp(tester, _session);
+    testWidgets('no connection: a retry, never made-up data', (tester) async {
+      final account = FakeAccount();
+      await pumpApp(tester, _session, account: account);
       await _openAccount(tester, 'حسابي');
+      account.failure = const NetworkException();
       await _tapRow(tester, 'menu-personal-info');
-      await tester.tap(find.text('ahmad@example.com'));
+      expect(find.byType(InfoRow), findsNothing);
+
+      account.failure = null;
+      await tester.tap(find.byKey(const ValueKey('profile-retry')));
       await tester.pumpAndSettle();
-      expect(_title('تعديل البريد الإلكتروني'), findsOneWidget);
-      expect(
-        find.text('سيتم إرسال الفواتير وتفاصيل الطلبات إلى بريدك الإلكتروني'),
-        findsOneWidget,
-      );
-      await tester.enterText(_fields(), 'not-an-email');
-      await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('سيتم إرسال الفواتير وتفاصيل الطلبات إلى بريدك الإلكتروني'),
-        findsNothing,
-      );
-      expect(find.textContaining('البريد'), findsWidgets);
-      await tester.enterText(_fields(), 'Sara@Example.com');
-      await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
-      await tester.pumpAndSettle();
-      expect(find.text('sara@example.com'), findsOneWidget); // normalized
+      expect(find.text('Sara Ali'), findsOneWidget);
     });
 
-    testWidgets('change the number: code step, wrong then right code', (
+    testWidgets('change the name: validated, saved on the server and the '
+        'device', (tester) async {
+      final account = FakeAccount();
+      await open(tester, account: account);
+      await tester.tap(find.text('Sara Ali'));
+      await tester.pumpAndSettle();
+      expect(_title('تعديل الاسم'), findsOneWidget);
+
+      await tester.enterText(_fields(), 'A');
+      await save(tester);
+      expect(find.text('الاسم قصير جدًا'), findsOneWidget);
+
+      await tester.enterText(_fields(), '  Sara   Omar ');
+      await save(tester);
+      expect(find.text('Sara Omar'), findsOneWidget);
+      expect(account.user.name, 'Sara Omar');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(StorageKeys.authUser), contains('Sara Omar'));
+    });
+
+    testWidgets('change the e-mail: normalized before it is sent', (
       tester,
     ) async {
-      await pumpApp(tester, _session);
-      await _openAccount(tester, 'حسابي');
-      await _tapRow(tester, 'menu-personal-info');
+      final account = FakeAccount();
+      await open(tester, account: account);
+      await tester.tap(find.text(fakeEmail));
+      await tester.pumpAndSettle();
+      expect(_title('تعديل البريد الإلكتروني'), findsOneWidget);
+      await tester.enterText(_fields(), 'not-an-email');
+      await save(tester);
+      expect(account.user.email, fakeEmail);
+      await tester.enterText(_fields(), 'New@Example.com');
+      await save(tester);
+      expect(find.text('new@example.com'), findsOneWidget);
+      expect(account.user.email, 'new@example.com');
+    });
+
+    testWidgets('change the number: checked, then saved; a refusal shows', (
+      tester,
+    ) async {
+      final account = FakeAccount();
+      await open(tester, account: account);
       await tester.tap(find.text('+962791234567'));
       await tester.pumpAndSettle();
       expect(_title('تعديل رقم الجوال'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'إرسال الرمز'));
-      await tester.pumpAndSettle();
+      await save(tester);
       expect(find.text('رقم الجوال مطلوب'), findsOneWidget);
       await tester.enterText(_fields(), '0791234567');
-      await tester.tap(find.widgetWithText(FilledButton, 'إرسال الرمز'));
-      await tester.pumpAndSettle();
+      await save(tester);
       expect(find.text('هذا هو رقم جوالك الحالي'), findsOneWidget);
 
+      account.failure = const ServerException('رقم مستخدم', statusCode: 422);
       await tester.enterText(_fields(), '0781234567');
-      await tester.tap(find.widgetWithText(FilledButton, 'إرسال الرمز'));
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('رمز من 4 أرقام وصل على رقمك'),
-        findsOneWidget,
-      );
-      expect(find.widgetWithText(FilledButton, 'إرسال الرمز'), findsNothing);
+      await save(tester);
+      expect(find.byKey(const ValueKey('save-failed')), findsOneWidget);
 
-      await tester.enterText(_fields(), '1111');
-      await tester.pumpAndSettle();
-      expect(
-        find.text('ولايهمك، يمكن في رقم غلط. جرّب كمان مرة 😊'),
-        findsOneWidget,
-      );
-      await tester.enterText(_fields(), '5991');
-      await tester.pumpAndSettle();
-      expect(find.text('+962781234567'), findsOneWidget); // back on the list
-    });
-
-    testWidgets('gender sheet and birth date picker', (tester) async {
-      await pumpApp(tester, _session);
-      await _openAccount(tester, 'حسابي');
-      await _tapRow(tester, 'menu-personal-info');
-      await tester.tap(find.text('النوع الاجتماعي'));
-      await tester.pumpAndSettle();
-      expect(find.text('اختر النوع الاجتماعي'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('gender-female')));
-      await tester.pumpAndSettle();
-      expect(find.text('أنثى'), findsOneWidget);
-      expect(find.text('غير محدد'), findsOneWidget); // only the birth date left
-
-      await tester.tap(find.text('تاريخ الميلاد'));
-      await tester.pumpAndSettle();
-      expect(find.byType(DatePickerDialog), findsOneWidget);
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(DatePickerDialog),
-              matching: find.byType(TextButton),
-            )
-            .last,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('غير محدد'), findsNothing); // a date is set now
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(StorageKeys.profileExtras), contains('female'));
+      account.failure = null;
+      await save(tester);
+      expect(find.text('+962781234567'), findsOneWidget);
     });
   });
 

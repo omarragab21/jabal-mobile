@@ -26,7 +26,19 @@ class AddressesPage extends StatelessWidget {
     return BlocBuilder<DeliveryLocationCubit, DeliveryLocationState>(
       builder: (context, state) => AppSubPage(
         title: 'address.delivery_addresses'.tr(context: context),
-        body: state.addresses.isEmpty
+        body: state.status == DeliveryLocationStatus.loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              )
+            : state.loadFailure != null && state.addresses.isEmpty
+            ? Center(
+                child: TextButton(
+                  key: const ValueKey('addresses-retry'),
+                  onPressed: context.read<DeliveryLocationCubit>().load,
+                  child: Text('home.retry'.tr(context: context)),
+                ),
+              )
+            : state.addresses.isEmpty
             ? Center(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 32.w),

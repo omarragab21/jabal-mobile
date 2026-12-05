@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -20,13 +23,13 @@ import 'features/address/data/datasources/places_remote_data_source.dart';
 import 'features/address/presentation/widgets/map_canvas.dart';
 import 'features/auth/auth_module.dart';
 import 'features/legal/legal_module.dart';
-import 'features/payment_cards/payment_cards_module.dart';
 import 'features/profile/data/datasources/profile_remote_data_source.dart';
 import 'features/profile/profile_module.dart';
 import 'features/settings/settings_module.dart';
 import 'features/support/data/datasources/store_info_remote_data_source.dart';
 import 'features/support/support_module.dart';
 import 'features/auth/data/datasources/auth_remote_data_source.dart';
+import 'features/auth/data/datasources/api_auth_remote_data_source.dart';
 import 'features/cart/cart_module.dart';
 import 'features/checkout/checkout_module.dart';
 import 'features/categories/categories_module.dart';
@@ -37,13 +40,33 @@ import 'features/orders/orders_module.dart';
 import 'features/search/search_module.dart';
 import 'features/product_details/product_details_module.dart';
 import 'features/onboarding/onboarding_module.dart';
+import 'core/network/api_client.dart';
+import 'core/network/dio_api_client.dart';
+import 'core/network/network_config.dart';
+import 'core/storage/storage_keys.dart';
+import 'features/address/data/datasources/address_remote_data_source.dart';
+import 'features/auth/presentation/auth_messages.dart';
+import 'features/cart/data/datasources/api_cart_catalogue.dart';
+import 'features/cart/data/repositories/stored_cart_repository.dart';
+import 'features/cart/domain/repositories/cart_catalogue.dart';
+import 'features/cart/domain/repositories/cart_repository.dart';
+import 'features/checkout/data/datasources/api_checkout_remote_data_source.dart';
+import 'features/checkout/data/datasources/checkout_remote_data_source.dart';
+import 'features/home/data/datasources/api_home_remote_data_source.dart';
+import 'features/home/data/datasources/wishlist_remote_data_source.dart';
+import 'features/legal/data/datasources/api_legal_data_source.dart';
+import 'features/legal/data/datasources/legal_data_source.dart';
+import 'features/orders/data/datasources/api_orders_remote_data_source.dart';
+import 'features/orders/data/datasources/orders_remote_data_source.dart';
+import 'features/product_details/data/datasources/api_product_details_remote_data_source.dart';
+import 'features/product_details/data/datasources/product_details_remote_data_source.dart';
+import 'features/search/data/datasources/api_search_remote_data_source.dart';
+import 'features/search/data/datasources/search_remote_data_source.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   AppImageCacheManager.configureMemoryCache();
   await EasyLocalization.ensureInitialized();
   final storage = await SharedPrefsStorage.create();
@@ -81,6 +104,8 @@ class MyApp extends StatelessWidget {
           localizationsDelegates: context.localizationDelegates,
           supportedLocales: context.supportedLocales,
           locale: context.locale,
+          navigatorKey: router.navigatorKey,
+          scaffoldMessengerKey: router.messengerKey,
           initialRoute: AppRoutes.splash,
           onGenerateRoute: router.onGenerateRoute,
         ),
@@ -89,28 +114,74 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Composition root: builds every feature module and the router.
+/// Composition root: builds every feature module and the router. Everything
+/// talks to the backend; the optional parameters replace a piece in tests.
 AppRouter buildAppRouter(
   LocalStorage storage, {
+  ApiClient? apiClient,
   AuthRemoteDataSource? authRemote,
   HomeRemoteDataSource? homeRemote,
-  LinkOpener? linkOpener,
+  WishlistRemoteDataSource? wishlistRemote,
+  ProductDetailsRemoteDataSource? productRemote,
+  SearchRemoteDataSource? searchRemote,
+  CartRepository? cartRepository,
+  CartCatalogue? cartCatalogue,
+  CheckoutRemoteDataSource? checkoutRemote,
+  OrdersRemoteDataSource? ordersRemote,
   ProfileRemoteDataSource? profileRemote,
+  AddressRemoteDataSource? addressRemote,
   StoreInfoRemoteDataSource? storeInfoRemote,
+  LegalDataSource? legalSource,
+  LinkOpener? linkOpener,
   AppVersionReader? readVersion,
   PlacesRemoteDataSource? placesRemote,
   DeviceLocationDataSource? deviceLocation,
   MapCanvasBuilder? mapBuilder,
   bool animations = true,
 }) {
-  final auth = AuthModule(storage, remote: authRemote);
+  late final AuthModule auth;
+  late final AppRouter router;
+  late final SupportModule support;
+  String languageCode() =>
+      storage.getString(StorageKeys.languageCode) ??
+      AppLocalization.fallback.languageCode;
+
+  /// The server no longer accepts the token: back to the login page.
+  Future<void> onSessionExpired() async {
+    if (!await auth.expireSession()) return;
+    router.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      AppRoutes.login,
+      (_) => false,
+    );
+    _showMessage(router, (context) => 'auth.errors.session_expired'.tr());
+  }
+
+  final client =
+      apiClient ??
+      DioApiClient(
+        // Requests carry passwords and personal data: log only while
+        // developing.
+        config: const NetworkConfig(enableLogging: kDebugMode),
+        tokenProvider: AuthModule.tokenProvider(storage),
+        onSessionExpired: onSessionExpired,
+        languageCode: languageCode,
+      );
+
+  auth = AuthModule(
+    storage,
+    remote: authRemote ?? ApiAuthRemoteDataSource(client),
+    onContactSupport: (context) => support.openSupport(context),
+  );
+  final storedCart = cartRepository ?? StoredCartRepository(storage);
   final cart = CartModule(
-    latency: animations ? const Duration(milliseconds: 200) : Duration.zero,
+    repository: storedCart,
+    catalogue: cartCatalogue ?? ApiCartCatalogue(client),
   );
   final home = HomeModule(
     addToCart: cart.addToCart,
     watchCartCount: cart.watchCartCount,
-    remote: homeRemote,
+    remote: homeRemote ?? ApiHomeRemoteDataSource(client),
+    wishlist: wishlistRemote ?? ApiWishlistRemoteDataSource(client),
     linkOpener: linkOpener,
     animations: animations,
   );
@@ -119,13 +190,14 @@ AppRouter buildAppRouter(
     addToCart: cart.addToCart,
     contactSupport: home.contactSupport,
     favorites: home.favorites,
-    latency: animations ? const Duration(milliseconds: 150) : Duration.zero,
+    remote: searchRemote ?? ApiSearchRemoteDataSource(client),
     suggestionDebounce: animations
-        ? const Duration(milliseconds: 250)
+        ? const Duration(milliseconds: 300)
         : Duration.zero,
   );
   final address = AddressModule(
     storage,
+    remote: addressRemote ?? ApiAddressRemoteDataSource(client),
     phoneValidator: auth.validation.phone,
     places: placesRemote,
     deviceLocation: deviceLocation,
@@ -134,33 +206,36 @@ AppRouter buildAppRouter(
         ? const Duration(milliseconds: 350)
         : Duration.zero,
   );
-  final support = SupportModule(
-    remote: storeInfoRemote,
+  support = SupportModule(
+    remote: storeInfoRemote ?? ApiStoreInfoRemoteDataSource(client),
     linkOpener: linkOpener,
   );
   final orders = OrdersModule(
-    linkOpener: linkOpener,
+    remote:
+        ordersRemote ??
+        ApiOrdersRemoteDataSource(client, languageCode: languageCode),
     openSupport: support.openSupport,
-    latency: animations ? const Duration(milliseconds: 500) : Duration.zero,
   );
-  final paymentCards = PaymentCardsModule(storage);
-  final legal = LegalModule(readVersion: readVersion);
+  final legal = LegalModule(
+    source: legalSource ?? ApiLegalDataSource(client),
+    readVersion: readVersion,
+  );
   final checkout = CheckoutModule(
     cart: cart,
     address: address,
-    paymentCards: paymentCards,
     legal: legal,
-    latency: animations ? const Duration(milliseconds: 400) : Duration.zero,
+    remote: checkoutRemote ?? ApiCheckoutRemoteDataSource(client),
+    onOrderPlaced: orders.refresh,
   );
   final productDetails = ProductDetailsModule(
     addToCart: cart.addToCart,
     updateCartItem: cart.updateCartItem,
     watchCartCount: cart.watchCartCount,
     favorites: home.favorites,
+    remote: productRemote ?? ApiProductDetailsRemoteDataSource(client),
     linkOpener: linkOpener,
-    latency: animations ? const Duration(milliseconds: 500) : Duration.zero,
   );
-  return AppRouter(
+  router = AppRouter(
     productDetails: productDetails,
     onboarding: OnboardingModule(storage),
     auth: auth,
@@ -178,14 +253,37 @@ AppRouter buildAppRouter(
         profile: ProfileModule(
           storage,
           validation: auth.validation,
-          remote: profileRemote,
+          remote: profileRemote ?? ApiProfileRemoteDataSource(client),
         ),
         address: address,
-        paymentCards: paymentCards,
         support: support,
         legal: legal,
         settings: SettingsModule(storage),
       ),
     ),
   );
+
+  home.favorites.onFailure = (failure) => _showMessage(
+    router,
+    (context) => AuthMessages.failureText(context, failure),
+  );
+
+  // What belongs to the customer follows the session.
+  auth.sessionChanges.listen((signedIn) {
+    address.sessionChanged(signedIn);
+    if (signedIn) {
+      unawaited(home.favorites.load());
+    } else {
+      home.favorites.clear();
+    }
+    if (storedCart is StoredCartRepository) storedCart.reload();
+  });
+
+  return router;
+}
+
+void _showMessage(AppRouter router, String Function(BuildContext) text) {
+  final messenger = router.messengerKey.currentState;
+  if (messenger == null) return;
+  messenger.showSnackBar(SnackBar(content: Text(text(messenger.context))));
 }

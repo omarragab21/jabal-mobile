@@ -64,7 +64,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '386276406246',
     projectId: 'jabal-3e49e',
     storageBucket: 'jabal-3e49e.firebasestorage.app',
-    iosClientId: '386276406246-ee5u2rv41lk59n5srd54i14vo7f1naj0.apps.googleusercontent.com',
+    iosClientId:
+        '386276406246-ee5u2rv41lk59n5srd54i14vo7f1naj0.apps.googleusercontent.com',
     iosBundleId: 'com.bekite.drjabel',
   );
 
@@ -74,7 +75,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '386276406246',
     projectId: 'jabal-3e49e',
     storageBucket: 'jabal-3e49e.firebasestorage.app',
-    iosClientId: '386276406246-ee5u2rv41lk59n5srd54i14vo7f1naj0.apps.googleusercontent.com',
+    iosClientId:
+        '386276406246-ee5u2rv41lk59n5srd54i14vo7f1naj0.apps.googleusercontent.com',
     iosBundleId: 'com.bekite.drjabel',
   );
 

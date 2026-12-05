@@ -1,5 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/failures.dart';
+import '../../../../core/utils/result.dart';
+
 import '../../domain/entities/address.dart';
 import '../../domain/entities/delivery_location.dart';
 import '../../domain/usecases/address_use_cases.dart';
@@ -35,23 +38,41 @@ class DeliveryLocationCubit extends Cubit<DeliveryLocationState> {
   final DescribePlace _describePlace;
 
   Future<void> load() async {
-    final addresses = (await _getAddresses()).when(
-      success: (list) => list,
-      failure: (_) => const <Address>[],
-    );
-    final selection = (await _getDeliveryLocation()).when(
+    final result = await _getAddresses();
+    var selection = (await _getDeliveryLocation()).when(
       success: (location) => location,
       failure: (_) => null,
     );
     if (isClosed) return;
+    final addresses = result.when(
+      success: (list) => list,
+      failure: (_) => null,
+    );
+    if (addresses != null) {
+      if (selection != null && selection.isSaved) {
+        // The saved address may have changed or gone since.
+        final current = addresses
+            .where((a) => a.id == selection!.addressId)
+            .firstOrNull;
+        selection = current == null ? null : DeliveryLocation.saved(current);
+      }
+      if (selection == null) {
+        final primary = addresses.where((a) => a.isDefault).firstOrNull;
+        if (primary != null) selection = DeliveryLocation.saved(primary);
+      }
+    }
     emit(
       state.copyWith(
         status: DeliveryLocationStatus.ready,
-        addresses: addresses,
+        addresses: addresses ?? const [],
         selection: () => selection,
+        loadFailure: () => result.when(success: (_) => null, failure: (f) => f),
       ),
     );
   }
+
+  /// Forgets the customer's places (signed out).
+  void reset() => emit(const DeliveryLocationState());
 
   Future<void> _reloadAddresses() async {
     final addresses = (await _getAddresses()).when(
@@ -73,28 +94,40 @@ class DeliveryLocationCubit extends Cubit<DeliveryLocationState> {
 
   /// Saves [address] (a new one or an edited one) without changing where the
   /// order goes. Editing the delivery address keeps the header in sync.
-  Future<void> saveAddress(Address address) async {
-    await _saveAddress(address);
-    await _reloadAddresses();
-    final current = state.selection;
-    if (current?.addressId == address.id && !isClosed) {
-      emit(state.copyWith(selection: () => DeliveryLocation.saved(address)));
+  /// Null when saved, otherwise why not.
+  Future<Failure?> saveAddress(Address address) async {
+    switch (await _saveAddress(address)) {
+      case Err(:final failure):
+        return failure;
+      case Success(data: final saved):
+        await _reloadAddresses();
+        if (!isClosed && state.selection?.addressId == saved.id) {
+          emit(state.copyWith(selection: () => DeliveryLocation.saved(saved)));
+        }
+        return null;
     }
   }
 
   /// Saves [address] and delivers to it.
-  Future<void> saveAndSelect(Address address) async {
-    await _saveAddress(address);
-    await _reloadAddresses();
-    await selectAddress(address);
+  Future<Failure?> saveAndSelect(Address address) async {
+    switch (await _saveAddress(address)) {
+      case Err(:final failure):
+        return failure;
+      case Success(data: final saved):
+        await selectAddress(saved);
+        await _reloadAddresses();
+        return null;
+    }
   }
 
-  Future<void> removeAddress(String id) async {
-    await _deleteAddress(id);
+  Future<Failure?> removeAddress(String id) async {
+    final result = await _deleteAddress(id);
+    if (result case Err(:final failure)) return failure;
     await _reloadAddresses();
-    if (state.selection?.addressId == id && !isClosed) {
+    if (!isClosed && state.selection?.addressId == id) {
       emit(state.copyWith(selection: () => null, hintDismissed: false));
     }
+    return null;
   }
 
   /// Reads the device position and delivers there, unsaved. On failure

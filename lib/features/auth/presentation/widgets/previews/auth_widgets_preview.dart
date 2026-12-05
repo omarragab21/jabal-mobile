@@ -7,12 +7,8 @@ import '../account_blocked_dialog.dart';
 import '../auth_footer_link.dart';
 import '../country_flag.dart';
 import '../country_picker_sheet.dart';
-import '../forgot_password_link.dart';
-import '../otp_error_message.dart';
-import '../otp_input.dart';
 import '../password_field.dart';
 import '../phone_field.dart';
-import '../resend_code_text.dart';
 
 // Run with:  flutter widget-preview start
 
@@ -54,13 +50,6 @@ Widget passwordEnglish() =>
 
 @Preview(
   group: 'Auth / Links',
-  name: 'Forgot password (AR)',
-  wrapper: rtlWrapper,
-)
-Widget forgotPassword() => const ForgotPasswordLink(label: 'نسيت كلمة المرور');
-
-@Preview(
-  group: 'Auth / Links',
   name: 'Footer: no account (AR)',
   wrapper: rtlWrapper,
 )
@@ -79,43 +68,6 @@ Widget footerHaveAccount() => AuthFooterLink(
   question: 'Already have an account?',
   action: 'Log in',
   onTap: () {},
-);
-
-@Preview(group: 'Auth / OTP', name: 'Empty', wrapper: rtlWrapper)
-Widget otpEmpty() => const OtpInput();
-
-@Preview(group: 'Auth / OTP', name: 'Error', wrapper: rtlWrapper)
-Widget otpError() => const Column(
-  children: [
-    OtpInput(status: OtpStatus.error),
-    SizedBox(height: 16),
-    OtpErrorMessage(message: 'ولايهمك، يمكن في رقم غلط. جرّب كمان مرة 😊'),
-  ],
-);
-
-@Preview(group: 'Auth / OTP', name: 'Success', wrapper: rtlWrapper)
-Widget otpSuccess() => const OtpInput(status: OtpStatus.success);
-
-@Preview(
-  group: 'Auth / OTP',
-  name: 'Resend: counting (AR)',
-  wrapper: rtlWrapper,
-)
-Widget resendCounting() => ResendCodeText(
-  prompt: 'ما وصلك الرمز؟',
-  waitLabel: 'إعادة الإرسال بعد',
-  resendLabel: 'إعادة الإرسال',
-  secondsLeft: 43,
-  onResend: () {},
-);
-
-@Preview(group: 'Auth / OTP', name: 'Resend: ready (AR)', wrapper: rtlWrapper)
-Widget resendReady() => ResendCodeText(
-  prompt: 'ما وصلك الرمز؟',
-  waitLabel: 'إعادة الإرسال بعد',
-  resendLabel: 'إعادة الإرسال',
-  secondsLeft: 0,
-  onResend: () {},
 );
 
 @Preview(group: 'Auth / Country', name: 'Flags', wrapper: rtlWrapper)

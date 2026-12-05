@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../features/auth/auth_module.dart';
-import '../../features/auth/presentation/otp/otp_args.dart';
 import '../../features/home/domain/entities/product.dart';
 import '../../features/home/presentation/pages/category_args.dart';
 import '../../features/main/main_module.dart';
@@ -11,7 +10,7 @@ import '../../features/product_details/product_details_module.dart';
 import 'app_routes.dart';
 
 class AppRouter {
-  const AppRouter({
+  AppRouter({
     required this.onboarding,
     required this.auth,
     required this.main,
@@ -22,6 +21,12 @@ class AppRouter {
   final AuthModule auth;
   final MainModule main;
   final ProductDetailsModule productDetails;
+
+  /// For what happens outside any page (the session ending, a failed
+  /// favourite).
+  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<ScaffoldMessengerState> messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
 
   static void _openProduct(BuildContext context, Product product) =>
       Navigator.pushNamed(
@@ -36,7 +41,6 @@ class AppRouter {
       AppRoutes.gate => auth.gatePage(),
       AppRoutes.login => auth.loginPage(),
       AppRoutes.register => auth.registerPage(),
-      AppRoutes.otp => auth.otpPage(settings.arguments as OtpArgs),
       AppRoutes.main => main.page(),
       AppRoutes.category => main.home.categoryPage(
         settings.arguments as CategoryArgs,

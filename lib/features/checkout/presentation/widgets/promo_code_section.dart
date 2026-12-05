@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../auth/presentation/auth_messages.dart';
 import '../cubit/checkout_cubit.dart';
 
 /// The discount code box: the field with its "apply" tab at the end, and a
@@ -39,6 +40,9 @@ class _PromoCodeContentState extends State<PromoCodeContent> {
     final state = widget.state;
     final invalid = state.promoStatus == PromoStatus.invalid;
     final applied = state.promoStatus == PromoStatus.applied;
+    final failure = state.promoStatus == PromoStatus.failed
+        ? state.failure
+        : null;
     final borderColor = invalid ? AppColors.error : AppColors.border;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,6 +109,14 @@ class _PromoCodeContentState extends State<PromoCodeContent> {
             ],
           ),
         ),
+        if (failure != null) ...[
+          SizedBox(height: 8.h),
+          Text(
+            AuthMessages.failureText(context, failure),
+            key: const ValueKey('promo-failed'),
+            style: AppTextStyles.textSmRegular.copyWith(color: AppColors.error),
+          ),
+        ],
         if (applied || invalid) ...[
           SizedBox(height: 8.h),
           Text(

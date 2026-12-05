@@ -24,34 +24,10 @@ class UpdateEmail {
       _repository.updateEmail(email);
 }
 
-class UpdateGender {
-  const UpdateGender(this._repository);
+class UpdatePhone {
+  const UpdatePhone(this._repository);
   final ProfileRepository _repository;
 
-  Future<Result<UserProfile>> call(Gender? gender) =>
-      _repository.updateGender(gender);
-}
-
-class UpdateBirthDate {
-  const UpdateBirthDate(this._repository);
-  final ProfileRepository _repository;
-
-  Future<Result<UserProfile>> call(DateTime? date) =>
-      _repository.updateBirthDate(date);
-}
-
-class RequestPhoneChange {
-  const RequestPhoneChange(this._repository);
-  final ProfileRepository _repository;
-
-  Future<Result<void>> call(String e164) =>
-      _repository.requestPhoneChange(e164);
-}
-
-class ConfirmPhoneChange {
-  const ConfirmPhoneChange(this._repository);
-  final ProfileRepository _repository;
-
-  Future<Result<UserProfile>> call(String e164, String code) =>
-      _repository.confirmPhoneChange(e164, code);
+  Future<Result<UserProfile>> call(String e164) =>
+      _repository.updatePhone(e164);
 }

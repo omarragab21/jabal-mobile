@@ -1,10 +1,11 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/core/error/failures.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/utils/result.dart';
-import 'package:dr_jabel/features/cart/data/repositories/mock_cart_repository.dart';
+import '../fakes/mock_cart_repository.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/add_to_cart.dart';
-import 'package:dr_jabel/features/home/data/datasources/mock_home_remote_data_source.dart';
+import '../fakes/mock_home_remote_data_source.dart';
 import 'package:dr_jabel/features/home/data/models/product_model.dart';
 import 'package:dr_jabel/features/home/data/repositories/home_repository_impl.dart';
 import 'package:dr_jabel/features/home/domain/usecases/contact_support.dart';
@@ -13,7 +14,7 @@ import 'package:dr_jabel/features/home/presentation/pages/home_page.dart';
 import 'package:dr_jabel/features/home/presentation/widgets/home_search_field.dart';
 import 'package:dr_jabel/features/home/presentation/widgets/product_card.dart';
 import 'package:dr_jabel/features/product_details/presentation/pages/product_details_page.dart';
-import 'package:dr_jabel/features/search/data/datasources/mock_search_remote_data_source.dart';
+import '../fakes/mock_search_remote_data_source.dart';
 import 'package:dr_jabel/features/search/data/repositories/search_repository_impl.dart';
 import 'package:dr_jabel/features/search/domain/repositories/search_repository.dart';
 import 'package:dr_jabel/features/search/domain/services/search_text.dart';
@@ -25,12 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
 
-const _session = {
-  StorageKeys.onboardingSeen: true,
-  StorageKeys.authToken: 'mock-token-1',
-  StorageKeys.authUser:
-      '{"id":"1","name":"Ahmad Ali","phone":"+962791234567","email":null}',
-};
+const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 
 const _fast = MockSearchRemoteDataSource(latency: Duration.zero);
 

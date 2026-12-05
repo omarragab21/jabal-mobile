@@ -1,7 +1,8 @@
 import '../../../../core/utils/json_reader.dart';
+import '../../../../core/utils/media_url.dart';
 import '../../domain/entities/product_category.dart';
 
-/// [ProductCategory] parsed from `/v1/site/categories`.
+/// [ProductCategory] parsed from `/v1/mobile/categories`.
 class ProductCategoryModel extends ProductCategory {
   const ProductCategoryModel({
     required super.id,
@@ -18,7 +19,7 @@ class ProductCategoryModel extends ProductCategory {
   ) => ProductCategoryModel(
     id: JsonReader.integer(json['id']),
     name: JsonReader.translated(json, 'name', languageCode),
-    imageUrl: JsonReader.stringOrNull(json['image_url']),
+    imageUrl: mediaUrl(JsonReader.stringOrNull(json['image_url'])),
     parentId: json['parent_id'] == null
         ? null
         : JsonReader.integer(json['parent_id']),

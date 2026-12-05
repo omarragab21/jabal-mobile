@@ -1,52 +1,27 @@
 import 'package:equatable/equatable.dart';
 
-enum Gender {
-  male,
-  female;
-
-  static Gender? parse(String? name) {
-    for (final gender in values) {
-      if (gender.name == name) return gender;
-    }
-    return null;
-  }
-}
-
-/// The customer's personal information.
+/// The customer's personal information, as the backend keeps it.
 class UserProfile extends Equatable {
   const UserProfile({
     required this.id,
     required this.name,
-    required this.phone,
-    this.email,
-    this.gender,
-    this.birthDate,
+    required this.email,
+    this.phone,
+    this.imageUrl,
+    this.createdAt,
   });
 
   final String id;
   final String name;
+  final String email;
 
-  /// E.164 (`+962791234567`).
-  final String phone;
-  final String? email;
-  final Gender? gender;
-  final DateTime? birthDate;
+  /// E.164 (`+962791234567`); null when the account has no number.
+  final String? phone;
+  final String? imageUrl;
 
-  UserProfile copyWith({
-    String? name,
-    String? phone,
-    String? Function()? email,
-    Gender? Function()? gender,
-    DateTime? Function()? birthDate,
-  }) => UserProfile(
-    id: id,
-    name: name ?? this.name,
-    phone: phone ?? this.phone,
-    email: email != null ? email() : this.email,
-    gender: gender != null ? gender() : this.gender,
-    birthDate: birthDate != null ? birthDate() : this.birthDate,
-  );
+  /// When the account was created (UTC).
+  final DateTime? createdAt;
 
   @override
-  List<Object?> get props => [id, name, phone, email, gender, birthDate];
+  List<Object?> get props => [id, name, email, phone, imageUrl, createdAt];
 }

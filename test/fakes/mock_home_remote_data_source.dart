@@ -1,11 +1,11 @@
-import '../../../../core/error/exceptions.dart';
-import '../../domain/entities/support_contact.dart';
-import '../models/home_banner_model.dart';
-import '../models/news_item_model.dart';
-import '../models/product_category_model.dart';
-import '../models/support_contact_model.dart';
-import '../models/product_model.dart';
-import 'home_remote_data_source.dart';
+import 'package:dr_jabel/core/error/exceptions.dart';
+import 'package:dr_jabel/features/home/domain/entities/support_contact.dart';
+import 'package:dr_jabel/features/home/data/models/home_banner_model.dart';
+import 'package:dr_jabel/features/home/data/models/news_item_model.dart';
+import 'package:dr_jabel/features/home/data/models/product_category_model.dart';
+import 'package:dr_jabel/features/home/data/models/support_contact_model.dart';
+import 'package:dr_jabel/features/home/data/models/product_model.dart';
+import 'package:dr_jabel/features/home/data/datasources/home_remote_data_source.dart';
 import 'mock_home_payloads.dart';
 
 /// Demo backend: API-shaped payloads parsed by the real models, after a

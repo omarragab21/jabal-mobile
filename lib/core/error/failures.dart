@@ -18,7 +18,11 @@ sealed class Failure extends Equatable {
     NetworkException() => NetworkFailure(e.message),
     TimeoutAppException() => NetworkFailure(e.message),
     UnauthorizedException() => UnauthorizedFailure(e.message),
-    ServerException() => ServerFailure(e.message, statusCode: e.statusCode),
+    ServerException() => ServerFailure(
+      e.message,
+      statusCode: e.statusCode,
+      fieldErrors: e.fieldErrors,
+    ),
     NotFoundException() => NotFoundFailure(e.message),
     LocationPermissionException() => LocationPermissionFailure(e.message),
     LocationDisabledException() => LocationDisabledFailure(e.message),
@@ -33,7 +37,17 @@ class NetworkFailure extends Failure {
 }
 
 class ServerFailure extends Failure {
-  const ServerFailure(super.message, {super.statusCode});
+  const ServerFailure(
+    super.message, {
+    super.statusCode,
+    this.fieldErrors = const {},
+  });
+
+  /// The server's validation messages by field (`{email: [...]}`).
+  final Map<String, List<String>> fieldErrors;
+
+  @override
+  List<Object?> get props => [message, statusCode, fieldErrors];
 }
 
 class UnauthorizedFailure extends Failure {
@@ -74,6 +88,12 @@ class InvalidCredentialsFailure extends Failure {
 
 class UserNotFoundFailure extends Failure {
   const UserNotFoundFailure([super.message = 'User not found']);
+}
+
+class EmailAlreadyRegisteredFailure extends Failure {
+  const EmailAlreadyRegisteredFailure([
+    super.message = 'Email already registered',
+  ]);
 }
 
 class PhoneAlreadyRegisteredFailure extends Failure {

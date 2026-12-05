@@ -203,8 +203,17 @@ class AddressFormCubit extends Cubit<AddressFormState> {
     return errors;
   }
 
+  /// The server did not take the address: the form can be sent again.
+  void saveFailed() => emit(
+    AddressFormState(
+      type: state.type,
+      title: state.title,
+      country: state.country,
+    ),
+  );
+
   void submit() {
-    if (state.saving) return;
+    if (state.saving || state.saved != null) return;
     _submitted = true;
     final errors = _validate();
     if (errors.isNotEmpty) {
@@ -219,6 +228,9 @@ class AddressFormCubit extends Cubit<AddressFormState> {
       title: state.title.trim(),
       details: location.details.isEmpty ? location.label : location.details,
       point: location.point,
+      city: editing?.city ?? '',
+      area: editing?.area ?? '',
+      isDefault: editing?.isDefault ?? false,
       type: state.type,
       phone: _phone.e164,
       building: shown(AddressField.building) ?? '',

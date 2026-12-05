@@ -61,14 +61,4 @@ abstract final class OrdersFormatters {
   static String shortDate(DateTime d, String lang) => _ar(lang)
       ? '${d.day} ${_arMonths[d.month - 1]} ${d.year}'
       : DateFormat('d MMMM y', lang).format(d);
-
-  /// Invoice stamp: `19/07/2025 03:22`
-  static String invoiceDate(DateTime d) =>
-      '${_two(d.day)}/${_two(d.month)}/${d.year} ${_two(d.hour)}:${_two(d.minute)}';
-
-  /// Cancel countdown: `00:45`
-  static String countdown(Duration d) {
-    final seconds = d.isNegative ? 0 : d.inSeconds;
-    return '${_two(seconds ~/ 60)}:${_two(seconds % 60)}';
-  }
 }

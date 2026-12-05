@@ -1,3 +1,4 @@
+import '../fakes/fake_account.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
@@ -16,12 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/fake_map.dart';
 import '../helpers/test_app.dart';
 
-const _session = {
-  StorageKeys.onboardingSeen: true,
-  StorageKeys.authToken: 'mock-token-1',
-  StorageKeys.authUser:
-      '{"id":"1","name":"Ahmad Ali","phone":"+962791234567","email":null}',
-};
+const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 const _english = {..._session, StorageKeys.languageCode: 'en'};
 
 const _irbid = GeoPoint(32.5556, 35.8469);

@@ -7,18 +7,23 @@ import 'package:dr_jabel/core/platform/link_opener.dart';
 import 'package:dr_jabel/core/localization/locale_service.dart';
 import 'package:dr_jabel/core/storage/shared_prefs_storage.dart';
 import 'package:dr_jabel/features/address/data/datasources/device_location_data_source.dart';
-import 'package:dr_jabel/features/address/data/datasources/mock_places_remote_data_source.dart';
-import 'package:dr_jabel/features/auth/data/datasources/mock_auth_remote_data_source.dart';
 import 'package:dr_jabel/features/home/data/datasources/home_remote_data_source.dart';
-import 'package:dr_jabel/features/profile/data/datasources/profile_remote_data_source.dart';
 import 'package:dr_jabel/features/support/data/datasources/store_info_remote_data_source.dart';
-import 'package:dr_jabel/features/home/data/datasources/mock_home_remote_data_source.dart';
 import 'package:dr_jabel/main.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../fakes/fake_account.dart';
+import '../fakes/fake_checkout.dart';
+import '../fakes/fake_orders.dart';
+import '../fakes/mock_cart_catalogue.dart';
+import '../fakes/mock_home_remote_data_source.dart';
+import '../fakes/mock_places_remote_data_source.dart';
+import '../fakes/mock_product_details_remote_data_source.dart';
+import '../fakes/mock_search_remote_data_source.dart';
+import '../fakes/static_legal_data_source.dart';
 import 'fake_map.dart';
 
 /// Remembers the links instead of leaving the app.
@@ -54,7 +59,13 @@ Future<void> pumpApp(
   DeviceLocationDataSource? deviceLocation,
   LinkOpener? linkOpener,
   StoreInfoRemoteDataSource? storeInfoRemote,
+  FakeAccount? account,
+  FakeAddressRemote? addresses,
+  FakeWishlistRemote? wishlist,
+  FakeCheckoutRemote? checkout,
+  FakeOrdersRemote? orders,
 }) async {
+  final signedIn = account ?? FakeAccount();
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -69,7 +80,20 @@ Future<void> pumpApp(
       child: MyApp(
         router: buildAppRouter(
           storage,
-          authRemote: MockAuthRemoteDataSource(latency: Duration.zero),
+          authRemote: FakeAuthRemote(signedIn),
+          profileRemote: FakeProfileRemote(signedIn),
+          addressRemote: addresses ?? FakeAddressRemote(),
+          wishlistRemote: wishlist ?? FakeWishlistRemote(),
+          checkoutRemote: checkout ?? FakeCheckoutRemote(),
+          ordersRemote: orders ?? FakeOrdersRemote(),
+          productRemote: const MockProductDetailsRemoteDataSource(
+            latency: Duration.zero,
+          ),
+          searchRemote: const MockSearchRemoteDataSource(
+            latency: Duration.zero,
+          ),
+          cartCatalogue: const MockCartCatalogue(latency: Duration.zero),
+          legalSource: const StaticLegalDataSource(),
           homeRemote:
               homeRemote ??
               const MockHomeRemoteDataSource(latency: Duration.zero),
@@ -81,12 +105,7 @@ Future<void> pumpApp(
               FakeDeviceLocation(error: const LocationDisabledException()),
           mapBuilder: FakeMapCanvas.build,
           linkOpener: linkOpener ?? RecordingLinkOpener(),
-          storeInfoRemote:
-              storeInfoRemote ??
-              const MockStoreInfoRemoteDataSource(latency: Duration.zero),
-          profileRemote: const MockProfileRemoteDataSource(
-            latency: Duration.zero,
-          ),
+          storeInfoRemote: storeInfoRemote ?? const FakeStoreInfoRemote(),
           readVersion: () async => '1.2.3 (45)',
           // A running news bar would keep pumpAndSettle from ever settling.
           animations: false,

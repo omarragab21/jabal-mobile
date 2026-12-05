@@ -1,8 +1,9 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/widgets/app_page_header.dart';
 import 'package:dr_jabel/core/widgets/count_badge.dart';
 import 'package:dr_jabel/features/address/presentation/widgets/hint_tooltip.dart';
-import 'package:dr_jabel/features/home/data/datasources/mock_home_remote_data_source.dart';
+import '../fakes/mock_home_remote_data_source.dart';
 import 'package:dr_jabel/features/home/data/models/product_model.dart';
 import 'package:dr_jabel/features/home/presentation/pages/category_page.dart';
 import 'package:dr_jabel/features/home/presentation/widgets/category_chips.dart';
@@ -15,12 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
 
-const _session = {
-  StorageKeys.onboardingSeen: true,
-  StorageKeys.authToken: 'mock-token-1',
-  StorageKeys.authUser:
-      '{"id":"1","name":"Ahmad Ali","phone":"+962791234567","email":null}',
-};
+const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 const _english = {..._session, StorageKeys.languageCode: 'en'};
 
 const _vitaminsAr = 'الفيتامينات والمكملات';

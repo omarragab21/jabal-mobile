@@ -70,13 +70,27 @@ class CartCubit extends Cubit<CartState> {
 
   Future<void> _refresh() async {
     final request = ++_request;
-    final result = await _getCart(_lines, _languageCode);
+    final lines = _lines;
+    final result = await _getCart(lines, _languageCode);
     if (isClosed || request != _request) return;
     result.when(
-      success: (cart) => emit(CartState(status: CartStatus.ready, cart: cart)),
+      success: (cart) {
+        emit(CartState(status: CartStatus.ready, cart: cart));
+        _dropMissing(lines, cart);
+      },
       failure: (_) =>
           emit(CartState(status: CartStatus.failed, cart: state.cart)),
     );
+  }
+
+  /// Rows of products the shop no longer sells would only inflate the badge.
+  void _dropMissing(List<CartLine> lines, Cart cart) {
+    final found = {for (final item in cart.items) item.product.id};
+    for (final line in lines) {
+      if (!found.contains(line.productId)) {
+        unawaited(_removeItem(line.productId));
+      }
+    }
   }
 
   /// One more of [item], up to what is in stock.

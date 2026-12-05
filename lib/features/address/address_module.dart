@@ -10,6 +10,7 @@ import '../../core/network/dio_api_client.dart';
 import '../../core/network/network_config.dart';
 import '../../core/storage/local_storage.dart';
 import 'data/datasources/address_local_data_source.dart';
+import 'data/datasources/address_remote_data_source.dart';
 import 'data/datasources/device_location_data_source.dart';
 import 'data/datasources/google_places_remote_data_source.dart';
 import 'data/datasources/places_remote_data_source.dart';
@@ -19,6 +20,7 @@ import 'data/repositories/places_repository_impl.dart';
 import 'data/repositories/service_area_delivery_repository.dart';
 import '../../core/widgets/app_confirm_dialog.dart';
 import '../auth/domain/validators/phone_number_validator.dart';
+import '../auth/presentation/auth_messages.dart';
 import 'domain/entities/address.dart';
 import 'domain/entities/address_type.dart';
 import 'domain/validators/address_form_validators.dart';
@@ -57,6 +59,7 @@ enum MapPurpose {
 class AddressModule {
   AddressModule(
     LocalStorage storage, {
+    required AddressRemoteDataSource remote,
     required PhoneNumberValidator phoneValidator,
     PlacesRemoteDataSource? places,
     DeviceLocationDataSource? deviceLocation,
@@ -66,8 +69,9 @@ class AddressModule {
     this.searchDebounce = const Duration(milliseconds: 350),
   }) : _phoneValidator = phoneValidator,
        _mapBuilder = mapBuilder ?? googleMapCanvas,
-       _newId = newId ?? _timestampId,
+       _newId = newId ?? _serverAssigns,
        _addresses = AddressRepositoryImpl(
+         remote,
          StorageAddressLocalDataSource(storage),
        ),
        _places = PlacesRepositoryImpl(places ?? _googlePlaces()),
@@ -84,7 +88,6 @@ class AddressModule {
       getCurrentLocation: GetCurrentLocation(_location),
       describePlace: DescribePlace(_places),
     );
-    unawaited(_cubit.load());
   }
 
   final PhoneNumberValidator _phoneValidator;
@@ -98,8 +101,8 @@ class AddressModule {
   final Duration searchDebounce;
   late final DeliveryLocationCubit _cubit;
 
-  static String _timestampId() =>
-      DateTime.now().microsecondsSinceEpoch.toString();
+  /// A new address has no id until the server saves it.
+  static String _serverAssigns() => '';
 
   static PlacesRemoteDataSource _googlePlaces() => GooglePlacesRemoteDataSource(
     DioApiClient(
@@ -110,6 +113,15 @@ class AddressModule {
       ),
     ),
   );
+
+  /// Reads the signed-in customer's places, or forgets them.
+  void sessionChanged(bool signedIn) {
+    if (signedIn) {
+      unawaited(_cubit.load());
+    } else {
+      _cubit.reset();
+    }
+  }
 
   /// The app-wide delivery place (home header, sheets).
   DeliveryLocationCubit get deliveryLocation => _cubit;
@@ -246,17 +258,20 @@ class AddressModule {
         ),
         child: Builder(
           builder: (pageContext) => AddressDetailsPage(
-            onSaved: (address) {
-              if (editing == null) {
-                _cubit.saveAndSelect(address);
-                // the form and the map page under it
-                navigator
-                  ..pop()
-                  ..pop();
-              } else {
-                _cubit.saveAddress(address);
-                navigator.pop();
+            onSaved: (address) async {
+              final form = pageContext.read<AddressFormCubit>();
+              final failure = editing == null
+                  ? await _cubit.saveAndSelect(address)
+                  : await _cubit.saveAddress(address);
+              if (!pageContext.mounted) return;
+              if (failure != null) {
+                form.saveFailed();
+                _showFailure(pageContext, failure);
+                return;
               }
+              navigator.pop();
+              // A new address also leaves the map page under the form.
+              if (editing == null) navigator.pop();
             },
             onDelete: editing == null
                 ? null
@@ -280,14 +295,22 @@ class AddressModule {
       cancelLabel: t('cancel'),
     );
     if (!confirmed) return false;
-    await _cubit.removeAddress(address.id);
-    return true;
+    final failure = await _cubit.removeAddress(address.id);
+    if (failure == null) return true;
+    if (context.mounted) _showFailure(context, failure);
+    return false;
   }
+
+  void _showFailure(BuildContext context, Failure failure) =>
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AuthMessages.failureText(context, failure))),
+      );
 
   /// Opens "delivery addresses" over the current page: the saved addresses,
   /// to edit or to add one.
   Future<void> openAddresses(BuildContext context) {
     final navigator = Navigator.of(context);
+    unawaited(_cubit.load());
     return navigator.push<void>(
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(

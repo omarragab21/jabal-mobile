@@ -2,8 +2,8 @@
 // are the home page's own demo catalogue, so a product opens with the same
 // name, price and picture the customer tapped.
 
-import '../../../../core/error/exceptions.dart';
-import '../../../home/data/datasources/mock_home_payloads.dart';
+import 'package:dr_jabel/core/error/exceptions.dart';
+import 'mock_home_payloads.dart';
 
 const Map<int, ({String ar, String en})> _descriptions = {
   104: (
@@ -20,7 +20,7 @@ const Map<int, ({String ar, String en})> _descriptions = {
   ),
 };
 
-/// `GET /v1/site/products/{id}`: the catalogue product plus its pictures,
+/// `GET /v1/mobile/products/{id}`: the catalogue product plus its pictures,
 /// description and live viewers. Throws [NotFoundException] for an unknown id.
 Map<String, dynamic> mockProductPayload(int id, String languageCode) {
   final catalogue = mockProducts(languageCode);
@@ -56,12 +56,12 @@ Map<String, dynamic> mockProductPayload(int id, String languageCode) {
     'images': [
       for (final url in images) {'image_url': url},
     ],
-    'description': describe(languageCode, name),
+    'product_description': describe(languageCode, name),
     'translations': {
       for (final lang in const ['ar', 'en'])
         lang: {
           ...((nameTranslations[lang] as Map<String, dynamic>?) ?? const {}),
-          'description': describe(
+          'product_description': describe(
             lang,
             ((nameTranslations[lang] as Map?)?['name'] as String?) ?? name,
           ),

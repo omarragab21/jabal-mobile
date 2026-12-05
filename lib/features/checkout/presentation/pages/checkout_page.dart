@@ -11,7 +11,7 @@ import '../../../address/domain/entities/address.dart';
 import '../../../address/domain/entities/address_type.dart';
 import '../../../address/presentation/cubit/delivery_location_cubit.dart';
 import '../../../address/presentation/cubit/delivery_location_state.dart';
-import '../../../payment_cards/domain/entities/payment_card.dart';
+import '../../../auth/presentation/auth_messages.dart';
 import '../cubit/checkout_cubit.dart';
 import '../widgets/checkout_dialogs.dart';
 import '../widgets/checkout_section.dart';
@@ -21,7 +21,6 @@ import '../widgets/payment_methods_content.dart';
 import '../widgets/price_summary_content.dart';
 import '../widgets/promo_code_section.dart';
 import '../widgets/terms_footer.dart';
-import 'payment_gateway_page.dart';
 
 /// Checkout: where to deliver, the order's products, a discount code, how to
 /// pay and what it all adds up to, then "confirm order".
@@ -29,7 +28,6 @@ class CheckoutPage extends StatefulWidget {
   const CheckoutPage({
     super.key,
     required this.onChangeAddress,
-    required this.onAddCard,
     required this.onOpenTerms,
     required this.onOpenPrivacy,
     required this.onBackHome,
@@ -37,9 +35,6 @@ class CheckoutPage extends StatefulWidget {
 
   /// Opens the address chooser; the page follows the chosen place.
   final Future<void> Function(BuildContext context) onChangeAddress;
-
-  /// Adds and verifies a card; null when the customer gave up.
-  final Future<PaymentCard?> Function(BuildContext context) onAddCard;
 
   /// The two links under "confirm order": each opens its own page.
   final void Function(BuildContext context) onOpenTerms;
@@ -70,29 +65,23 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Future<void> _onPhase(BuildContext context, OrderPhase phase) async {
     final cubit = context.read<CheckoutCubit>();
     switch (phase) {
-      case OrderPhase.awaitingGateway:
-        final paid = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(builder: (_) => const PaymentGatewayPage()),
-        );
-        await cubit.completeGateway(paid: paid ?? false);
       case OrderPhase.placed:
         final number = cubit.state.placedOrder?.number ?? '';
         await showOrderPlacedDialog(context, orderNumber: number);
         if (context.mounted) widget.onBackHome(context);
       case OrderPhase.failed:
-        showAppToast(context, _t('order_failed'), error: true);
+        final failure = cubit.state.failure;
+        showAppToast(
+          context,
+          failure == null
+              ? _t('order_failed')
+              : AuthMessages.failureText(context, failure),
+          error: true,
+        );
         cubit.acknowledgeFailure();
       case OrderPhase.idle || OrderPhase.submitting:
         break;
     }
-  }
-
-  Future<void> _addCard(BuildContext context) async {
-    final cubit = context.read<CheckoutCubit>();
-    final card = await widget.onAddCard(context);
-    if (card == null || !context.mounted) return;
-    await cubit.cardAdded(card);
-    if (context.mounted) showAppToast(context, _t('card_added'));
   }
 
   void _info(BuildContext context, PriceInfo info) {
@@ -121,7 +110,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ],
       child: BlocBuilder<CheckoutCubit, CheckoutState>(
         builder: (context, state) {
-          final options = state.options;
           return AppSubPage(
             title: 'nav.cart'.tr(context: context),
             backgroundColor: AppColors.backgroundBody,
@@ -197,16 +185,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ),
                   CheckoutSection(
                     title: _t('payment_method'),
-                    child: PaymentMethodsContent(
-                      walletBalance: options?.walletBalance ?? 0,
-                      useWallet: state.useWallet,
-                      onWalletChanged: cubit.toggleWallet,
-                      applePayAvailable: options?.applePayAvailable ?? false,
-                      cards: state.cards,
-                      selected: state.method,
-                      onSelect: cubit.selectMethod,
-                      onAddCard: () => _addCard(context),
-                    ),
+                    child: const PaymentMethodsContent(),
                   ),
                   CheckoutSection(
                     title: _t('payment_summary'),

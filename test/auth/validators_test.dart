@@ -8,7 +8,6 @@ import 'package:dr_jabel/features/auth/domain/validators/digit_normalizer.dart';
 import 'package:dr_jabel/features/auth/domain/validators/email_validator.dart';
 import 'package:dr_jabel/features/auth/domain/validators/login_password_validator.dart';
 import 'package:dr_jabel/features/auth/domain/validators/name_validator.dart';
-import 'package:dr_jabel/features/auth/domain/validators/otp_validator.dart';
 import 'package:dr_jabel/features/auth/domain/validators/password_validator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -173,18 +172,6 @@ void main() {
       expect(e.estimate('Password1!'), PasswordStrength.weak); // common
       expect(e.estimate('Zx9!Kq4w'), PasswordStrength.medium);
       expect(e.estimate('Tr33-House&Lamp9'), PasswordStrength.strong);
-    });
-  });
-
-  group('otp', () {
-    final v = OtpValidator();
-    test('4 digits only (any digit script)', () {
-      expect(v.validate('5991'), isNull);
-      expect(v.validate('٥٩٩١'), isNull);
-      expect(_code(v.validate('')), ValidationCode.required);
-      expect(_code(v.validate('599')), ValidationCode.wrongLength);
-      expect(_code(v.validate('59911')), ValidationCode.wrongLength);
-      expect(_code(v.validate('59a1')), ValidationCode.invalidCharacters);
     });
   });
 

@@ -25,10 +25,21 @@ abstract final class AuthMessages {
     );
   }
 
+  /// What to tell the customer about [f]: the app's own wording when it knows
+  /// the case, otherwise the server's message.
+  static String failureText(BuildContext context, Failure f) {
+    if (f is ServerFailure &&
+        f.message.isNotEmpty &&
+        (f.statusCode ?? 500) < 500) {
+      return f.message;
+    }
+    return failure(f).tr(context: context);
+  }
+
   /// Translation key for a business/network failure.
   static String failure(Failure f) => switch (f) {
     InvalidCredentialsFailure() => 'auth.errors.invalid_credentials',
-    UserNotFoundFailure() => 'auth.errors.user_not_found',
+    EmailAlreadyRegisteredFailure() => 'auth.errors.email_taken',
     PhoneAlreadyRegisteredFailure() => 'auth.errors.phone_taken',
     NetworkFailure() => 'auth.errors.network',
     _ => 'auth.errors.unknown',

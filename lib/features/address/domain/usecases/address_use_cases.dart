@@ -14,7 +14,7 @@ class SaveAddress {
   const SaveAddress(this._repository);
   final AddressRepository _repository;
 
-  Future<Result<void>> call(Address address) =>
+  Future<Result<Address>> call(Address address) =>
       _repository.saveAddress(address);
 }
 

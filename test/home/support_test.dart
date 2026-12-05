@@ -1,9 +1,10 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/core/error/failures.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/utils/result.dart';
 import 'package:dr_jabel/features/address/presentation/widgets/hint_tooltip.dart';
-import 'package:dr_jabel/features/home/data/datasources/mock_home_remote_data_source.dart';
+import '../fakes/mock_home_remote_data_source.dart';
 import 'package:dr_jabel/features/home/data/models/support_contact_model.dart';
 import 'package:dr_jabel/features/home/data/repositories/home_repository_impl.dart';
 import 'package:dr_jabel/features/home/domain/entities/support_contact.dart';
@@ -14,12 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
 
-const _session = {
-  StorageKeys.onboardingSeen: true,
-  StorageKeys.authToken: 'mock-token-1',
-  StorageKeys.authUser:
-      '{"id":"1","name":"Ahmad Ali","phone":"+962791234567","email":null}',
-};
+const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 const _english = {..._session, StorageKeys.languageCode: 'en'};
 
 /// A store that has not set a WhatsApp number.

@@ -1,7 +1,7 @@
 import '../../../../core/utils/json_reader.dart';
 import '../../domain/entities/store_info.dart';
 
-/// [StoreInfo] read from the site settings (`GET /v1/site/settings`).
+/// [StoreInfo] read from the site settings (`GET /v1/mobile/settings`).
 abstract final class StoreInfoModel {
   static StoreInfo fromSettings(Map<String, dynamic> settings) {
     final social = JsonReader.map(settings['social_links']);

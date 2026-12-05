@@ -1,7 +1,8 @@
 import '../../../../core/utils/json_reader.dart';
+import '../../../../core/utils/media_url.dart';
 import '../../domain/entities/product.dart';
 
-/// [Product] parsed from the catalogue API (`/v1/site/products/...`).
+/// [Product] parsed from the catalogue API (`/v1/mobile/products/...`).
 class ProductModel extends Product {
   const ProductModel({
     required super.id,
@@ -39,8 +40,10 @@ class ProductModel extends Product {
       finalPrice: paid < 0 || paid > price ? price : paid,
       imageUrl: images.isEmpty
           ? null
-          : JsonReader.stringOrNull(
-              images.first['thumb_url'] ?? images.first['image_url'],
+          : mediaUrl(
+              JsonReader.stringOrNull(
+                images.first['thumb_url'] ?? images.first['image_url'],
+              ),
             ),
       attributes: _attributes(json['attributes']),
       stock: JsonReader.integer(json['number']),

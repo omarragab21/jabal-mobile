@@ -5,7 +5,6 @@ import '../address/address_module.dart';
 import '../auth/domain/usecases/get_current_session.dart';
 import '../auth/domain/usecases/logout.dart';
 import '../legal/legal_module.dart';
-import '../payment_cards/payment_cards_module.dart';
 import '../profile/profile_module.dart';
 import '../settings/settings_module.dart';
 import '../support/support_module.dart';
@@ -20,7 +19,6 @@ class AccountModule {
     required Logout logout,
     required this.profile,
     required this.address,
-    required this.paymentCards,
     required this.support,
     required this.legal,
     required this.settings,
@@ -31,7 +29,6 @@ class AccountModule {
   final Logout _logout;
   final ProfileModule profile;
   final AddressModule address;
-  final PaymentCardsModule paymentCards;
   final SupportModule support;
   final LegalModule legal;
   final SettingsModule settings;
@@ -42,7 +39,6 @@ class AccountModule {
       actions: AccountActions(
         openPersonalInfo: profile.openPersonalInfo,
         openAddresses: address.openAddresses,
-        openPaymentCards: paymentCards.open,
         openSupport: support.openSupport,
         openPolicies: legal.openPolicies,
         openCommunity: support.openCommunity,

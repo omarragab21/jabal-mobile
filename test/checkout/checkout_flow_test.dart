@@ -1,3 +1,4 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/widgets/count_badge.dart';
 import 'package:dr_jabel/features/checkout/presentation/pages/checkout_page.dart';
@@ -6,24 +7,23 @@ import 'package:dr_jabel/features/legal/presentation/pages/legal_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/fake_checkout.dart';
+
 import '../helpers/test_app.dart';
 
-const _session = {
-  StorageKeys.onboardingSeen: true,
-  StorageKeys.authToken: 'mock-token-1',
-  StorageKeys.authUser:
-      '{"id":"1","name":"Ahmad Ali","phone":"+962791234567","email":null}',
-};
+const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 
-const _withAddress = {
-  ..._session,
-  StorageKeys.addresses:
-      '[{"id":"a1","title":"البيت","details":"32, سهيل بن عمرو, طبربور",'
-      '"lat":31.95,"lng":35.91,"type":"house","phone":"079XXXXXXX"}]',
-  StorageKeys.deliverySelection:
-      '{"lat":31.95,"lng":35.91,"label":"البيت",'
-      '"details":"32, سهيل بن عمرو, طبربور","addressId":"a1"}',
-};
+FakeAddressRemote _withAddress() => FakeAddressRemote()
+  ..records.add({
+    'id': 1,
+    'name': 'البيت',
+    'phone_number': '079XXXXXXX',
+    'city': 'عمان',
+    'area': 'طبربور',
+    'address': '32, سهيل بن عمرو, طبربور',
+    'notes': null,
+    'is_default': true,
+  });
 
 const _vitaminC = 104; // 6.50
 
@@ -125,7 +125,7 @@ void main() {
     expect(find.byKey(const ValueKey('cart-subtotal')), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('cart-subtotal'))).data,
-      '6.50 د.أ',
+      '6.50 ر.س',
     );
 
     // With one piece the minus is a bin; one more makes two.
@@ -138,7 +138,7 @@ void main() {
     expect(find.text('عدد المنتجات: 2'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('cart-subtotal'))).data,
-      '13.00 د.أ',
+      '13.00 ر.س',
     );
     expect(
       _inCart(find.byKey(const ValueKey('stepper-decrement'))),
@@ -176,10 +176,14 @@ void main() {
     expect(find.text('عدد المنتجات: 3'), findsOneWidget);
   });
 
-  testWidgets('checkout: address, code, wallet, then a cash order', (
-    tester,
-  ) async {
-    await pumpApp(tester, _withAddress);
+  testWidgets('checkout: address, code, then a cash order', (tester) async {
+    final backend = FakeCheckoutRemote();
+    await pumpApp(
+      tester,
+      _session,
+      addresses: _withAddress(),
+      checkout: backend,
+    );
     await _addVitaminC(tester, times: 2);
     await _openCartTab(tester);
 
@@ -195,14 +199,14 @@ void main() {
     // 13.00 + 2.00 delivery.
     final total = find.descendant(
       of: find.byKey(const ValueKey('price-total')),
-      matching: find.textContaining('د.أ'),
+      matching: find.textContaining('ر.س'),
     );
     Future<String> payable() async {
       await _reveal(tester, find.byKey(const ValueKey('price-total')));
       return tester.widget<Text>(total).data!;
     }
 
-    expect(await payable(), '15.00 د.أ');
+    expect(await payable(), '15.00 ر.س');
 
     // A wrong code is refused, a good one takes 10% off the products.
     await _reveal(tester, find.byKey(const ValueKey('promo-field')));
@@ -220,19 +224,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('promo-apply')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('promo-applied')), findsOneWidget);
-    expect(await payable(), '13.70 د.أ');
+    expect(await payable(), '13.70 ر.س');
 
-    // The wallet (12.50) pays most of it.
-    await _reveal(tester, find.byKey(const ValueKey('wallet-switch')));
-    await tester.tap(find.byKey(const ValueKey('wallet-switch')));
-    await tester.pumpAndSettle();
-    expect(await payable(), '1.20 د.أ');
-
-    // Cash on delivery is the default method: confirm.
+    // Cash on delivery: confirm.
     await tester.tap(find.byKey(const ValueKey('confirm-order')));
     await tester.pumpAndSettle();
     expect(find.text('تم تأكيد الطلب ✅'), findsOneWidget);
     expect(find.byKey(const ValueKey('placed-order-number')), findsOneWidget);
+
+    expect(backend.placed.single.promoCode, 'Jabal2026');
+    expect(backend.placed.single.lines.single.quantity, 2);
 
     await tester.tap(find.text('العودة للرئيسية'));
     await tester.pumpAndSettle();
@@ -244,40 +245,8 @@ void main() {
     expect(find.text('السلة فارغة'), findsOneWidget);
   });
 
-  testWidgets('paying with Apple Pay goes through the gateway page', (
-    tester,
-  ) async {
-    await pumpApp(tester, _withAddress);
-    await _addVitaminC(tester);
-    await _openCartTab(tester);
-    await tester.tap(find.text('المتابعة لإتمام الطلب'));
-    await tester.pumpAndSettle();
-
-    await _reveal(tester, find.byKey(const ValueKey('method-apple-pay')));
-    await tester.tap(find.byKey(const ValueKey('method-apple-pay')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('confirm-order')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('صفحة بوابة الدفع الإلكتروني'), findsOneWidget);
-
-    // A cancelled payment comes back with an error and keeps the cart.
-    await tester.tap(find.byKey(const ValueKey('gateway-cancel')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('تعذّر إتمام الطلب، حاول مرة أخرى'), findsOneWidget);
-    await tester.pumpAndSettle();
-
-    // Trying again and paying places the order.
-    await tester.tap(find.byKey(const ValueKey('confirm-order')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('gateway-pay')));
-    await tester.pumpAndSettle();
-    expect(find.text('تم تأكيد الطلب ✅'), findsOneWidget);
-  });
-
   testWidgets('each link under confirm opens its own document', (tester) async {
-    await pumpApp(tester, _withAddress);
+    await pumpApp(tester, _session, addresses: _withAddress());
     await _addVitaminC(tester);
     await _openCartTab(tester);
     await tester.tap(find.text('المتابعة لإتمام الطلب'));

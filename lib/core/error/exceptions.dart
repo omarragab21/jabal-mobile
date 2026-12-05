@@ -24,7 +24,14 @@ class UnauthorizedException extends AppException {
 }
 
 class ServerException extends AppException {
-  const ServerException(super.message, {super.statusCode});
+  const ServerException(
+    super.message, {
+    super.statusCode,
+    this.fieldErrors = const {},
+  });
+
+  /// The server's validation messages by field (`{email: [...]}`).
+  final Map<String, List<String>> fieldErrors;
 }
 
 class NotFoundException extends AppException {

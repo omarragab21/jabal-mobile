@@ -1,7 +1,8 @@
 import '../../../../core/utils/json_reader.dart';
+import '../../../../core/utils/media_url.dart';
 import '../../domain/entities/home_banner.dart';
 
-/// [HomeBanner] parsed from `/v1/site/sliders`.
+/// [HomeBanner] parsed from `/v1/mobile/sliders`.
 class HomeBannerModel extends HomeBanner {
   const HomeBannerModel({
     required super.id,
@@ -17,7 +18,7 @@ class HomeBannerModel extends HomeBanner {
     String languageCode,
   ) => HomeBannerModel(
     id: JsonReader.integer(json['id']),
-    imageUrl: JsonReader.string(json['image']),
+    imageUrl: mediaUrl(JsonReader.string(json['image'])) ?? '',
     title: JsonReader.translated(json, 'title', languageCode),
     description: JsonReader.translated(json, 'description', languageCode),
     link: JsonReader.stringOrNull(json['link']),

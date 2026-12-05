@@ -4,53 +4,42 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/countries/countries.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/validation/validation_error.dart';
-import '../../../../core/validation/validator.dart';
 import '../../../auth/domain/entities/phone_number.dart';
 import '../../../auth/domain/validators/digit_normalizer.dart';
 import '../../../auth/domain/validators/phone_number_validator.dart';
 import '../../domain/usecases/profile_use_cases.dart';
 
-enum EditPhoneStep { number, code }
-
 class EditPhoneState extends Equatable {
   EditPhoneState({
     Country? country,
-    this.step = EditPhoneStep.number,
     this.numberError,
     this.sameNumber = false,
     this.busy = false,
-    this.wrongCode = false,
     this.saved = false,
     this.failure,
   }) : country = country ?? Countries.defaultCountry;
 
   final Country country;
-  final EditPhoneStep step;
   final ValidationError? numberError;
 
   /// The typed number is the one the account already has.
   final bool sameNumber;
   final bool busy;
-  final bool wrongCode;
   final bool saved;
   final Failure? failure;
 
   EditPhoneState copyWith({
     Country? country,
-    EditPhoneStep? step,
     ValidationError? Function()? numberError,
     bool? sameNumber,
     bool? busy,
-    bool? wrongCode,
     bool? saved,
     Failure? Function()? failure,
   }) => EditPhoneState(
     country: country ?? this.country,
-    step: step ?? this.step,
     numberError: numberError != null ? numberError() : this.numberError,
     sameNumber: sameNumber ?? this.sameNumber,
     busy: busy ?? this.busy,
-    wrongCode: wrongCode ?? this.wrongCode,
     saved: saved ?? this.saved,
     failure: failure != null ? failure() : this.failure,
   );
@@ -58,37 +47,28 @@ class EditPhoneState extends Equatable {
   @override
   List<Object?> get props => [
     country,
-    step,
     numberError,
     sameNumber,
     busy,
-    wrongCode,
     saved,
     failure,
   ];
 }
 
-/// Changing the account number: type the new one, then confirm it with the
-/// code sent to it.
+/// Changing the account number.
 class EditPhoneCubit extends Cubit<EditPhoneState> {
   EditPhoneCubit({
     required this.currentPhone,
     required PhoneNumberValidator phoneValidator,
-    required Validator<String> otpValidator,
-    required RequestPhoneChange requestChange,
-    required ConfirmPhoneChange confirmChange,
+    required UpdatePhone updatePhone,
   }) : _phoneValidator = phoneValidator,
-       _otpValidator = otpValidator,
-       _requestChange = requestChange,
-       _confirmChange = confirmChange,
+       _updatePhone = updatePhone,
        super(EditPhoneState());
 
-  /// The number the account has now (E.164).
-  final String currentPhone;
+  /// The number the account has now (E.164), if any.
+  final String? currentPhone;
   final PhoneNumberValidator _phoneValidator;
-  final Validator<String> _otpValidator;
-  final RequestPhoneChange _requestChange;
-  final ConfirmPhoneChange _confirmChange;
+  final UpdatePhone _updatePhone;
 
   String _text = '';
   bool _submitted = false;
@@ -100,7 +80,9 @@ class EditPhoneCubit extends Cubit<EditPhoneState> {
   );
 
   void countryChanged(Country country) {
-    emit(state.copyWith(country: country, sameNumber: false));
+    emit(
+      state.copyWith(country: country, sameNumber: false, failure: () => null),
+    );
     if (_submitted) {
       emit(state.copyWith(numberError: () => _phoneValidator.validate(_phone)));
     }
@@ -119,7 +101,7 @@ class EditPhoneCubit extends Cubit<EditPhoneState> {
     );
   }
 
-  Future<void> sendCode() async {
+  Future<void> save() async {
     if (state.busy) return;
     _submitted = true;
     final error = _phoneValidator.validate(_phone);
@@ -132,44 +114,11 @@ class EditPhoneCubit extends Cubit<EditPhoneState> {
       return;
     }
     emit(state.copyWith(busy: true, failure: () => null));
-    final result = await _requestChange(_phone.e164);
-    if (isClosed) return;
-    result.when(
-      success: (_) =>
-          emit(state.copyWith(busy: false, step: EditPhoneStep.code)),
-      failure: (f) => emit(state.copyWith(busy: false, failure: () => f)),
-    );
-  }
-
-  /// The new number the code was sent to.
-  PhoneNumber get newNumber => _phone;
-
-  void codeChanged() {
-    if (state.wrongCode || state.failure != null) {
-      emit(state.copyWith(wrongCode: false, failure: () => null));
-    }
-  }
-
-  void backToNumber() =>
-      emit(state.copyWith(step: EditPhoneStep.number, wrongCode: false));
-
-  Future<void> verify(String code) async {
-    if (state.busy) return;
-    final normalized = DigitNormalizer.toLatin(code).trim();
-    if (_otpValidator.validate(normalized) != null) {
-      emit(state.copyWith(wrongCode: true));
-      return;
-    }
-    emit(state.copyWith(busy: true, wrongCode: false, failure: () => null));
-    final result = await _confirmChange(_phone.e164, normalized);
+    final result = await _updatePhone(_phone.e164);
     if (isClosed) return;
     result.when(
       success: (_) => emit(state.copyWith(busy: false, saved: true)),
-      failure: (f) => emit(
-        f is InvalidOtpFailure
-            ? state.copyWith(busy: false, wrongCode: true)
-            : state.copyWith(busy: false, failure: () => f),
-      ),
+      failure: (f) => emit(state.copyWith(busy: false, failure: () => f)),
     );
   }
 }

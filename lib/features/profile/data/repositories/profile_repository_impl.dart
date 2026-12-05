@@ -1,66 +1,65 @@
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/utils/result.dart';
+import '../../../auth/data/datasources/auth_local_data_source.dart';
+import '../../../auth/data/models/auth_session_model.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
-import '../datasources/profile_local_data_source.dart';
 import '../datasources/profile_remote_data_source.dart';
 
 class ProfileRepositoryImpl implements ProfileRepository {
-  const ProfileRepositoryImpl(this._local, this._remote);
+  const ProfileRepositoryImpl(this._remote, this._session);
 
-  final ProfileLocalDataSource _local;
   final ProfileRemoteDataSource _remote;
 
-  UserProfile _current() => _local.read() ?? (throw const NotFoundException());
+  /// Where the signed-in user is saved, so every page shows a change at once.
+  final AuthLocalDataSource _session;
 
-  /// Applies [change] to the saved profile and saves the result.
-  Future<Result<UserProfile>> _update(
-    UserProfile Function(UserProfile current) change,
-  ) => guard(() async {
-    final updated = change(_current());
-    await _local.write(updated);
-    return updated;
-  });
+  Future<Result<UserProfile>> _run(
+    Future<AuthUserModel> Function() call,
+  ) async {
+    try {
+      final user = await call();
+      // Nothing to refresh when the session ended while the call was away.
+      if (_session.readSession() != null) await _session.saveUser(user);
+      return Success(
+        UserProfile(
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          imageUrl: user.imageUrl,
+          createdAt: user.createdAt,
+        ),
+      );
+    } on ServerException catch (e) {
+      if (e.statusCode != 422) return Err(Failure.fromException(e));
+      final email = e.fieldErrors['email']?.firstOrNull;
+      if (email != null &&
+          (email.contains('taken') || email.contains('مستخدم'))) {
+        return const Err(EmailAlreadyRegisteredFailure());
+      }
+      final first = e.fieldErrors.values.expand((m) => m).firstOrNull;
+      return Err(ServerFailure(first ?? e.message, statusCode: 422));
+    } on AppException catch (e) {
+      return Err(Failure.fromException(e));
+    } on Object {
+      return const Err(UnknownFailure());
+    }
+  }
 
   @override
-  Future<Result<UserProfile>> getProfile() => guard(() async => _current());
+  Future<Result<UserProfile>> getProfile() => _run(_remote.fetchProfile);
 
   @override
   Future<Result<UserProfile>> updateName(String name) =>
-      _update((p) => p.copyWith(name: name));
+      _run(() => _remote.updateProfile(name: name));
 
   @override
   Future<Result<UserProfile>> updateEmail(String email) =>
-      _update((p) => p.copyWith(email: () => email));
+      _run(() => _remote.updateProfile(email: email));
 
   @override
-  Future<Result<UserProfile>> updateGender(Gender? gender) =>
-      _update((p) => p.copyWith(gender: () => gender));
-
-  @override
-  Future<Result<UserProfile>> updateBirthDate(DateTime? date) =>
-      _update((p) => p.copyWith(birthDate: () => date));
-
-  @override
-  Future<Result<void>> requestPhoneChange(String e164) =>
-      guard(() => _remote.requestPhoneChange(e164));
-
-  @override
-  Future<Result<UserProfile>> confirmPhoneChange(
-    String e164,
-    String code,
-  ) async {
-    try {
-      await _remote.confirmPhoneChange(e164, code);
-    } on ServerException catch (e) {
-      if (e.message == profileInvalidOtp) {
-        return const Err(InvalidOtpFailure());
-      }
-      return Err(Failure.fromException(e));
-    } on AppException catch (e) {
-      return Err(Failure.fromException(e));
-    }
-    return _update((p) => p.copyWith(phone: e164));
-  }
+  Future<Result<UserProfile>> updatePhone(String e164) =>
+      _run(() => _remote.updateProfile(phone: e164));
 }

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import '../../domain/entities/cart_line.dart';
-import '../../domain/repositories/cart_repository.dart';
+import 'package:dr_jabel/features/cart/domain/entities/cart_line.dart';
+import 'package:dr_jabel/features/cart/domain/repositories/cart_repository.dart';
 
 /// In-memory cart: keeps quantities per product for as long as the app runs.
 class MockCartRepository implements CartRepository {

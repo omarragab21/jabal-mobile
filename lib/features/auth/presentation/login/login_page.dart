@@ -5,34 +5,35 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/formatters/input_formatters.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../auth_messages.dart';
-import '../otp/otp_args.dart';
 import '../widgets/account_blocked_dialog.dart';
 import '../widgets/auth_footer_link.dart';
 import '../widgets/auth_scaffold.dart';
-import '../widgets/country_picker_sheet.dart';
-import '../widgets/forgot_password_link.dart';
 import '../widgets/form_gap.dart';
 import '../widgets/password_field.dart';
-import '../widgets/phone_field.dart';
 import 'login_cubit.dart';
 import 'login_state.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.onContactSupport});
+
+  /// Opens the support page, for a blocked account.
+  final Future<void> Function(BuildContext context)? onContactSupport;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _password = TextEditingController();
 
   @override
   void dispose() {
-    _phone.dispose();
+    _email.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -52,7 +53,7 @@ class _LoginPageState extends State<LoginPage> {
         if (state.status == LoginStatus.success) {
           Navigator.of(
             context,
-          ).pushNamed(AppRoutes.otp, arguments: OtpArgs(phone: state.phone!));
+          ).pushNamedAndRemoveUntil(AppRoutes.main, (_) => false);
         } else if (state.status == LoginStatus.failure &&
             state.failure != null) {
           final failure = state.failure!;
@@ -62,20 +63,12 @@ class _LoginPageState extends State<LoginPage> {
               title: 'auth.blocked.title'.tr(context: context),
               message: 'auth.blocked.message'.tr(context: context),
               contactLabel: 'auth.blocked.contact_support'.tr(context: context),
-              // TODO: open the real support channel once it is defined.
-              onContactSupport: () =>
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('auth.coming_soon'.tr(context: context)),
-                    ),
-                  ),
+              onContactSupport: () => widget.onContactSupport?.call(context),
             );
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
-                  AuthMessages.failure(failure).tr(context: context),
-                ),
+                content: Text(AuthMessages.failureText(context, failure)),
               ),
             );
           }
@@ -87,27 +80,20 @@ class _LoginPageState extends State<LoginPage> {
         loading: state.isLoading,
         body: Column(
           children: [
-            PhoneField(
-              label: 'auth.fields.phone'.tr(context: context),
-              hint: 'auth.fields.phone_hint'.tr(context: context),
-              country: state.country,
-              controller: _phone,
+            AppTextField(
+              key: const ValueKey('login-email'),
+              label: 'auth.register.email'.tr(context: context),
+              hint: 'auth.fields.type_here'.tr(context: context),
+              controller: _email,
               errorText: AuthMessages.validation(
                 context,
-                'phone',
-                state.phoneError,
+                'email',
+                state.emailError,
               ),
               textInputAction: TextInputAction.next,
-              onChanged: cubit.phoneChanged,
-              onCountryTap: () => CountryPickerSheet.show(
-                context,
-                title: 'auth.country.title'.tr(context: context),
-                searchHint: 'auth.country.search'.tr(context: context),
-                emptyLabel: 'auth.country.empty'.tr(context: context),
-                languageCode: context.locale.languageCode,
-                selected: state.country,
-                onSelected: cubit.countryChanged,
-              ),
+              keyboardType: TextInputType.emailAddress,
+              inputFormatters: noSpaceFormatters(max: 254),
+              onChanged: cubit.emailChanged,
             ),
             const FormGap(),
             PasswordField(
@@ -122,14 +108,6 @@ class _LoginPageState extends State<LoginPage> {
               textInputAction: TextInputAction.done,
               onChanged: cubit.passwordChanged,
               onSubmitted: (_) => _submit(context),
-            ),
-            ForgotPasswordLink(
-              label: 'auth.login.forgot_password'.tr(context: context),
-              onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('auth.coming_soon'.tr(context: context)),
-                ),
-              ),
             ),
           ],
         ),

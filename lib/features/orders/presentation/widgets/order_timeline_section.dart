@@ -25,7 +25,10 @@ class OrderTimelineContent extends StatelessWidget {
             label: 'orders.timeline.${_key(steps[i].kind)}'.tr(
               context: context,
             ),
-            date: OrdersFormatters.longDate(steps[i].time, lang),
+            date: switch (steps[i].time) {
+              final time? => OrdersFormatters.longDate(time, lang),
+              null => null,
+            },
           ),
       ],
     );
@@ -34,7 +37,6 @@ class OrderTimelineContent extends StatelessWidget {
   static String _key(TimelineStepKind kind) => switch (kind) {
     TimelineStepKind.received => 'received',
     TimelineStepKind.awaitingStore => 'awaiting_store',
-    TimelineStepKind.accepted => 'accepted',
     TimelineStepKind.preparing => 'preparing',
     TimelineStepKind.handedToCourier => 'handed_to_courier',
     TimelineStepKind.delivered => 'delivered',
@@ -53,12 +55,11 @@ class _StepRow extends StatelessWidget {
   final OrderTimelineStep step;
   final bool last;
   final String label;
-  final String date;
+  final String? date;
 
   static IconData _icon(TimelineStepKind kind) => switch (kind) {
     TimelineStepKind.received => Icons.inventory_2_outlined,
     TimelineStepKind.awaitingStore => Icons.warning_amber_rounded,
-    TimelineStepKind.accepted => Icons.check,
     TimelineStepKind.preparing => Icons.restaurant_outlined,
     TimelineStepKind.handedToCourier => Icons.directions_car_outlined,
     TimelineStepKind.delivered => Icons.check,
@@ -115,13 +116,15 @@ class _StepRow extends StatelessWidget {
                       color: AppColors.textDefault,
                     ),
                   ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    date,
-                    style: AppTextStyles.textSmRegular.copyWith(
-                      color: AppColors.textSecondary,
+                  if (date != null) ...[
+                    SizedBox(height: 2.h),
+                    Text(
+                      date!,
+                      style: AppTextStyles.textSmRegular.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

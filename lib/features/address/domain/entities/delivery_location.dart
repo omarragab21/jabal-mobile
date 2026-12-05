@@ -7,7 +7,7 @@ import 'geo_point.dart';
 /// a point that was only picked (map search, current location) and not saved.
 class DeliveryLocation extends Equatable {
   const DeliveryLocation({
-    required this.point,
+    this.point,
     required this.label,
     required this.details,
     this.addressId,
@@ -19,7 +19,7 @@ class DeliveryLocation extends Equatable {
       details = address.details,
       addressId = address.id;
 
-  final GeoPoint point;
+  final GeoPoint? point;
 
   /// Short text for the header: the address title, or the street for an
   /// unsaved point.

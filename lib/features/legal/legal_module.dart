@@ -18,10 +18,8 @@ Future<String> _readPackageVersion() async {
 
 /// Policies (terms, privacy) and the about page.
 class LegalModule {
-  LegalModule({LegalDataSource? source, AppVersionReader? readVersion})
-    : _repository = LegalRepositoryImpl(
-        source ?? const StaticLegalDataSource(),
-      ),
+  LegalModule({required LegalDataSource source, AppVersionReader? readVersion})
+    : _repository = LegalRepositoryImpl(source),
       _readVersion = readVersion ?? _readPackageVersion;
 
   final LegalRepository _repository;

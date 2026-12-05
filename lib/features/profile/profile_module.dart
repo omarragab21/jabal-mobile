@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/storage/local_storage.dart';
+import '../auth/data/datasources/auth_local_data_source.dart';
 import '../auth/domain/validators/auth_validation.dart';
 import '../auth/domain/validators/email_validator.dart';
 import '../auth/domain/validators/name_validator.dart';
-import 'data/datasources/profile_local_data_source.dart';
 import 'data/datasources/profile_remote_data_source.dart';
 import 'data/repositories/profile_repository_impl.dart';
 import 'domain/entities/user_profile.dart';
@@ -26,10 +26,10 @@ class ProfileModule {
   ProfileModule(
     LocalStorage storage, {
     required AuthValidation validation,
-    ProfileRemoteDataSource? remote,
+    required ProfileRemoteDataSource remote,
   }) : _repository = ProfileRepositoryImpl(
-         StorageProfileLocalDataSource(storage),
-         remote ?? const MockProfileRemoteDataSource(),
+         remote,
+         AuthLocalDataSourceImpl(storage),
        ),
        _validation = validation;
 
@@ -42,16 +42,12 @@ class ProfileModule {
     return navigator.push<void>(
       MaterialPageRoute(
         builder: (_) => BlocProvider(
-          create: (_) => ProfileCubit(
-            getProfile: GetProfile(_repository),
-            updateGender: UpdateGender(_repository),
-            updateBirthDate: UpdateBirthDate(_repository),
-          )..load(),
+          create: (_) => ProfileCubit(GetProfile(_repository))..load(),
           child: Builder(
             builder: (pageContext) => PersonalInfoPage(
-              onEditName: () => _editName(pageContext),
-              onEditEmail: () => _editEmail(pageContext),
-              onEditPhone: () => _editPhone(pageContext),
+              onEditName: (p) => _editName(pageContext, p),
+              onEditEmail: (p) => _editEmail(pageContext, p),
+              onEditPhone: (p) => _editPhone(pageContext, p),
             ),
           ),
         ),
@@ -59,11 +55,7 @@ class ProfileModule {
     );
   }
 
-  Future<void> _editName(BuildContext context) async {
-    final profile = (await GetProfile(
-      _repository,
-    )()).when(success: (p) => p, failure: (_) => null);
-    if (profile == null || !context.mounted) return;
+  Future<void> _editName(BuildContext context, UserProfile profile) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => BlocProvider(
@@ -85,16 +77,12 @@ class ProfileModule {
     );
   }
 
-  Future<void> _editEmail(BuildContext context) async {
-    final profile = (await GetProfile(
-      _repository,
-    )()).when(success: (p) => p, failure: (_) => null);
-    if (profile == null || !context.mounted) return;
+  Future<void> _editEmail(BuildContext context, UserProfile profile) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => BlocProvider(
           create: (_) => EditTextCubit<UserProfile>(
-            initial: profile.email ?? '',
+            initial: profile.email,
             validator: _validation.email,
             normalize: EmailValidator.normalize,
             save: UpdateEmail(_repository).call,
@@ -105,7 +93,7 @@ class ProfileModule {
             hint: 'profile.email_hint'.tr(context: context),
             helper: 'profile.email_helper'.tr(context: context),
             field: 'email',
-            initial: profile.email ?? '',
+            initial: profile.email,
             keyboardType: TextInputType.emailAddress,
             ltr: true,
             inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
@@ -115,20 +103,14 @@ class ProfileModule {
     );
   }
 
-  Future<void> _editPhone(BuildContext context) async {
-    final profile = (await GetProfile(
-      _repository,
-    )()).when(success: (p) => p, failure: (_) => null);
-    if (profile == null || !context.mounted) return;
+  Future<void> _editPhone(BuildContext context, UserProfile profile) async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => BlocProvider(
           create: (_) => EditPhoneCubit(
             currentPhone: profile.phone,
             phoneValidator: _validation.phone,
-            otpValidator: _validation.otp,
-            requestChange: RequestPhoneChange(_repository),
-            confirmChange: ConfirmPhoneChange(_repository),
+            updatePhone: UpdatePhone(_repository),
           ),
           child: const EditPhonePage(),
         ),

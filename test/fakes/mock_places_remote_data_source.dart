@@ -1,7 +1,7 @@
-import '../../domain/entities/geo_point.dart';
-import '../../domain/entities/place_info.dart';
-import '../../domain/entities/place_suggestion.dart';
-import 'places_remote_data_source.dart';
+import 'package:dr_jabel/features/address/domain/entities/geo_point.dart';
+import 'package:dr_jabel/features/address/domain/entities/place_info.dart';
+import 'package:dr_jabel/features/address/domain/entities/place_suggestion.dart';
+import 'package:dr_jabel/features/address/data/datasources/places_remote_data_source.dart';
 
 /// A place the mock knows, with both language names.
 class MockPlace {

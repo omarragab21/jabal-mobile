@@ -22,10 +22,7 @@ class OrderStatusBanner extends StatelessWidget {
       OrderStatus.inPreparation => 'in_preparation',
       OrderStatus.onTheWay => 'on_the_way',
       OrderStatus.delivered => 'delivered',
-      OrderStatus.cancelled =>
-        order.cancelledBy == CancelledBy.store
-            ? 'cancelled_by_store'
-            : 'cancelled_by_customer',
+      OrderStatus.cancelled => 'cancelled',
     };
     return 'orders.banner.$key'.tr(context: context);
   }

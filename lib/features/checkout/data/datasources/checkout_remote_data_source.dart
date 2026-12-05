@@ -1,7 +1,6 @@
 import '../../domain/entities/checkout_entities.dart';
 
-/// Where checkout talks to the server. [MockCheckoutRemoteDataSource] stands
-/// in until the API exists.
+/// Where checkout talks to the server. Calls throw an `AppException`.
 abstract interface class CheckoutRemoteDataSource {
   Future<CheckoutOptions> fetchOptions();
 
@@ -12,7 +11,7 @@ abstract interface class CheckoutRemoteDataSource {
   Future<PlacedOrder> placeOrder(PlaceOrderRequest request);
 }
 
-/// Error codes the server answers with.
+/// Error codes of this data source.
 abstract final class CheckoutErrorCodes {
   static const String invalidPromo = 'invalid_promo_code';
 }

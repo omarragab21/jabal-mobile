@@ -1,3 +1,4 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/core/error/failures.dart';
 import 'package:dr_jabel/core/network/api_client.dart';
@@ -6,7 +7,7 @@ import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/utils/result.dart';
 import 'package:dr_jabel/features/address/data/datasources/address_local_data_source.dart';
 import 'package:dr_jabel/features/address/data/datasources/google_places_remote_data_source.dart';
-import 'package:dr_jabel/features/address/data/datasources/mock_places_remote_data_source.dart';
+import '../fakes/mock_places_remote_data_source.dart';
 import 'package:dr_jabel/features/address/data/models/address_model.dart';
 import 'package:dr_jabel/features/address/data/repositories/address_repository_impl.dart';
 import 'package:dr_jabel/features/address/data/repositories/location_repository_impl.dart';
@@ -125,29 +126,83 @@ void main() {
     });
   });
 
-  group('stored addresses', () {
-    test('JSON round trip; unusable records are skipped', () async {
-      final storage = await _storage();
-      final local = StorageAddressLocalDataSource(storage);
-      expect(local.readAddresses(), isEmpty);
-      await local.writeAddresses([_home]);
-      expect(local.readAddresses(), [_home]);
-
-      expect(AddressModel.tryFromJson({'id': 'x'}), isNull); // no coordinates
-      expect(AddressModel.tryFromJson({'lat': 1, 'lng': 2}), isNull); // no id
-      expect(
-        AddressModel.tryFromJson({'id': 'x', 'lat': 99, 'lng': 2}),
-        isNull,
+  group('addresses on the server', () {
+    Future<(AddressRepositoryImpl, FakeAddressRemote, SharedPrefsStorage)>
+    make([Map<String, Object> initial = const {}]) async {
+      final storage = await _storage(initial);
+      final remote = FakeAddressRemote();
+      return (
+        AddressRepositoryImpl(remote, StorageAddressLocalDataSource(storage)),
+        remote,
+        storage,
       );
-      final loose = AddressModel.tryFromJson({
-        'id': 7,
-        'lat': '31.5',
-        'lng': 35,
-        'type': 'weird',
-      })!;
+    }
+
+    Future<List<Address>> list(AddressRepositoryImpl repository) async =>
+        ((await repository.getAddresses()) as Success<List<Address>>).data;
+    Future<DeliveryLocation?> chosen(AddressRepositoryImpl repository) async =>
+        ((await repository.getDeliveryLocation()) as Success<DeliveryLocation?>)
+            .data;
+
+    test('records without an id are unusable', () {
+      expect(AddressModel.tryFromJson({'name': 'x'}), isNull);
+      final loose = AddressModel.tryFromJson({'id': 7, 'is_default': 1})!;
       expect(loose.id, '7');
-      expect(loose.point, const GeoPoint(31.5, 35));
-      expect(loose.type, AddressType.other);
+      expect(loose.point, isNull);
+      expect(loose.isDefault, isTrue);
+    });
+
+    test('the server names a new address; what it cannot keep stays on the '
+        'device', () async {
+      final (repository, remote, _) = await make();
+      final saved =
+          ((await repository.saveAddress(_home.copyWith(id: '')))
+                  as Success<Address>)
+              .data;
+      expect(saved.id, '1');
+      expect(remote.records.single['name'], _home.title);
+      expect(remote.records.single['city'], isNotEmpty);
+      expect(remote.records.single['area'], isNotEmpty);
+      final read = (await list(repository)).single;
+      expect(read.point, _home.point);
+      expect(read.type, _home.type);
+      expect(read.details, _home.details);
+    });
+
+    test(
+      'details saved here are dropped when the address changed elsewhere',
+      () async {
+        final (repository, remote, _) = await make();
+        await repository.saveAddress(_home.copyWith(id: ''));
+        remote.records.single['address'] = 'another street';
+        final read = (await list(repository)).single;
+        expect(read.details, 'another street');
+        expect(read.point, isNull);
+      },
+    );
+
+    test('update, delete and the delivery choice', () async {
+      final (repository, remote, _) = await make();
+      final saved =
+          ((await repository.saveAddress(_home.copyWith(id: '')))
+                  as Success<Address>)
+              .data;
+      await repository.setDeliveryLocation(DeliveryLocation.saved(saved));
+      await repository.saveAddress(saved.copyWith(title: 'Renamed'));
+      expect((await chosen(repository))?.label, 'Renamed');
+      await repository.deleteAddress(saved.id);
+      expect(remote.records, isEmpty);
+      expect(await chosen(repository), isNull);
+    });
+
+    test('a refused save is a failure, nothing is made up', () async {
+      final (repository, remote, _) = await make();
+      remote.failure = const NetworkException();
+      expect(
+        await repository.saveAddress(_home.copyWith(id: '')),
+        isA<Err<Address>>(),
+      );
+      expect(await repository.getAddresses(), isA<Err<List<Address>>>());
     });
 
     test('corrupted storage reads as empty instead of throwing', () async {
@@ -156,43 +211,8 @@ void main() {
         StorageKeys.deliverySelection: '{broken',
       });
       final local = StorageAddressLocalDataSource(storage);
-      expect(local.readAddresses(), isEmpty);
+      expect(local.readDetails(), isEmpty);
       expect(local.readDeliveryLocation(), isNull);
-    });
-
-    test('repository: save, replace, delete and the delivery choice', () async {
-      final repository = AddressRepositoryImpl(
-        StorageAddressLocalDataSource(await _storage()),
-      );
-      Future<List<Address>> list() async =>
-          ((await repository.getAddresses()) as Success<List<Address>>).data;
-      Future<DeliveryLocation?> chosen() async =>
-          ((await repository.getDeliveryLocation())
-                  as Success<DeliveryLocation?>)
-              .data;
-
-      await repository.saveAddress(_home);
-      await repository.saveAddress(_home.copyWith(title: 'Villa'));
-      expect(await list(), hasLength(1));
-      expect((await list()).single.title, 'Villa');
-
-      await repository.setDeliveryLocation(DeliveryLocation.saved(_home));
-      expect((await chosen())?.addressId, 'a1');
-      // renaming the delivery address updates the choice too
-      await repository.saveAddress(_home.copyWith(title: 'Renamed'));
-      expect((await chosen())?.label, 'Renamed');
-
-      await repository.deleteAddress('a1');
-      expect(await list(), isEmpty);
-      expect(await chosen(), isNull); // its delivery choice goes with it
-
-      // an unsaved choice survives deleting unrelated addresses
-      const unsaved = DeliveryLocation(point: _amman, label: 'x', details: 'y');
-      await repository.setDeliveryLocation(unsaved);
-      await repository.deleteAddress('nothing');
-      expect(await chosen(), unsaved);
-      await repository.setDeliveryLocation(null);
-      expect(await chosen(), isNull);
     });
   });
 
@@ -336,9 +356,11 @@ void main() {
 
     Future<DeliveryLocationCubit> make([
       Map<String, Object> initial = const {},
+      FakeAddressRemote? server,
     ]) async {
       device = FakeDeviceLocation(point: const GeoPoint(31.9863, 35.9814));
       final addresses = AddressRepositoryImpl(
+        server ?? FakeAddressRemote(),
         StorageAddressLocalDataSource(await _storage(initial)),
       );
       const places = PlacesRepositoryImpl(
@@ -370,10 +392,11 @@ void main() {
     test(
       'saved address -> no hint; unsaved place -> unsaved hint; kept after restart',
       () async {
-        final cubit = await make();
+        final server = FakeAddressRemote();
+        final cubit = await make(const {}, server);
         await cubit.load();
-        await cubit.saveAndSelect(_home);
-        expect(cubit.state.addresses, [_home]);
+        expect(await cubit.saveAndSelect(_home.copyWith(id: '')), isNull);
+        expect(cubit.state.addresses.single.title, _home.title);
         expect(cubit.state.selection?.isSaved, isTrue);
         expect(cubit.state.hint, isNull);
 
@@ -390,9 +413,9 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final saved = {for (final key in prefs.getKeys()) key: prefs.get(key)!};
         await cubit.close();
-        final again = await make(saved);
+        final again = await make(saved, server);
         await again.load();
-        expect(again.state.addresses, [_home]);
+        expect(again.state.addresses.single.title, _home.title);
         expect(again.state.selection, place);
         await again.close();
       },
@@ -401,8 +424,9 @@ void main() {
     test('removing the delivery address clears the choice', () async {
       final cubit = await make();
       await cubit.load();
-      await cubit.saveAndSelect(_home);
-      await cubit.removeAddress('a1');
+      await cubit.saveAndSelect(_home.copyWith(id: ''));
+      expect(cubit.state.selection?.addressId, '1');
+      await cubit.removeAddress('1');
       expect(cubit.state.addresses, isEmpty);
       expect(cubit.state.selection, isNull);
       expect(cubit.state.hint, DeliveryHint.chooseAddress);

@@ -1,7 +1,7 @@
 import '../../../../core/utils/json_reader.dart';
 import '../../domain/entities/support_contact.dart';
 
-/// [SupportContact] read from the site settings (`GET /v1/site/settings`).
+/// [SupportContact] read from the site settings (`GET /v1/mobile/settings`).
 abstract final class SupportContactModel {
   /// The `whatsapp` setting is a link (`https://wa.me/966500000000`) or just
   /// the number. Returns null when it holds no usable number.

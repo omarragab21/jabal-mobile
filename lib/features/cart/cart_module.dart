@@ -1,8 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'data/datasources/mock_cart_catalogue.dart';
-import 'data/repositories/mock_cart_repository.dart';
 import 'domain/entities/cart.dart';
 import 'domain/repositories/cart_catalogue.dart';
 import 'domain/repositories/cart_repository.dart';
@@ -13,15 +11,14 @@ import 'domain/usecases/watch_cart_count.dart';
 import 'presentation/cubit/cart_cubit.dart';
 import 'presentation/pages/cart_page.dart';
 
-/// Wires the cart feature. Pass a real [CartRepository] / [CartCatalogue] to
-/// replace the mocks.
+/// Wires the cart feature: rows from [repository], products from
+/// [catalogue].
 class CartModule {
   CartModule({
-    CartRepository? repository,
-    CartCatalogue? catalogue,
-    Duration latency = const Duration(milliseconds: 200),
-  }) : _repository = repository ?? MockCartRepository(),
-       _catalogue = catalogue ?? MockCartCatalogue(latency: latency);
+    required CartRepository repository,
+    required CartCatalogue catalogue,
+  }) : _repository = repository,
+       _catalogue = catalogue;
 
   final CartRepository _repository;
   final CartCatalogue _catalogue;

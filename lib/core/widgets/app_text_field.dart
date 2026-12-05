@@ -69,6 +69,15 @@ class _AppTextFieldState extends State<AppTextField> {
     super.dispose();
   }
 
+  /// Values that must stay exactly as typed. iOS autocorrect would otherwise
+  /// rewrite parts of an e-mail address or a name behind the customer's back.
+  bool get _verbatim =>
+      widget.obscureText ||
+      widget.keyboardType == TextInputType.emailAddress ||
+      widget.keyboardType == TextInputType.visiblePassword ||
+      widget.keyboardType == TextInputType.name ||
+      widget.keyboardType == TextInputType.phone;
+
   @override
   Widget build(BuildContext context) {
     final hasError = widget.errorText != null;
@@ -104,6 +113,8 @@ class _AppTextFieldState extends State<AppTextField> {
                   controller: widget.controller,
                   focusNode: _focus,
                   obscureText: widget.obscureText,
+                  autocorrect: !_verbatim,
+                  enableSuggestions: !_verbatim,
                   keyboardType: widget.keyboardType,
                   textInputAction: widget.textInputAction,
                   inputFormatters: widget.inputFormatters,

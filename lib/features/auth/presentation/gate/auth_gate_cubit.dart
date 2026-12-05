@@ -1,21 +1,36 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../domain/usecases/get_current_session.dart';
+import '../../../../core/error/failures.dart';
+import '../../domain/usecases/restore_session.dart';
 
-enum AuthGateDestination { checking, login, home }
+enum AuthGateDestination {
+  checking,
+  login,
 
-/// Decides where to go once onboarding is out of the way: a saved session
-/// goes straight to home, otherwise to login.
+  /// Login, because the server no longer accepts the saved session.
+  sessionExpired,
+  home,
+}
+
+/// Decides where to go once onboarding is out of the way: a saved session the
+/// server still accepts goes straight to home, otherwise to login.
 class AuthGateCubit extends Cubit<AuthGateDestination> {
-  AuthGateCubit(this._getCurrentSession) : super(AuthGateDestination.checking);
+  AuthGateCubit(this._restoreSession) : super(AuthGateDestination.checking);
 
-  final GetCurrentSession _getCurrentSession;
+  final RestoreSession _restoreSession;
 
   Future<void> check() async {
-    final result = await _getCurrentSession();
-    final session = result.when(success: (s) => s, failure: (_) => null);
+    final result = await _restoreSession();
+    if (isClosed) return;
     emit(
-      session == null ? AuthGateDestination.login : AuthGateDestination.home,
+      result.when(
+        success: (session) => session == null
+            ? AuthGateDestination.login
+            : AuthGateDestination.home,
+        failure: (failure) => failure is UnauthorizedFailure
+            ? AuthGateDestination.sessionExpired
+            : AuthGateDestination.login,
+      ),
     );
   }
 }

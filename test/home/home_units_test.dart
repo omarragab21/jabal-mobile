@@ -1,12 +1,13 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/core/error/failures.dart';
 import 'package:dr_jabel/core/platform/link_opener.dart';
 import 'package:dr_jabel/core/utils/result.dart';
-import 'package:dr_jabel/features/cart/data/repositories/mock_cart_repository.dart';
+import '../fakes/mock_cart_repository.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/add_to_cart.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/watch_cart_count.dart';
 import 'package:dr_jabel/features/home/data/datasources/home_remote_data_source.dart';
-import 'package:dr_jabel/features/home/data/datasources/mock_home_remote_data_source.dart';
+import '../fakes/mock_home_remote_data_source.dart';
 import 'package:dr_jabel/features/home/data/models/home_banner_model.dart';
 import 'package:dr_jabel/features/home/data/models/news_item_model.dart';
 import 'package:dr_jabel/features/home/data/models/product_category_model.dart';
@@ -328,8 +329,8 @@ void main() {
     });
   });
 
-  test('FavoritesCubit toggles a product', () {
-    final favorites = FavoritesCubit();
+  test('FavoritesCubit toggles a product', () async {
+    final favorites = FavoritesCubit(FakeWishlistRemote());
     const product = Product(
       id: 5,
       name: 'p',
@@ -339,9 +340,9 @@ void main() {
       finalPrice: 1,
     );
     expect(favorites.isFavorite(product), isFalse);
-    favorites.toggle(product);
+    await favorites.toggleId(product.id);
     expect(favorites.isFavorite(product), isTrue);
-    favorites.toggle(product);
+    await favorites.toggleId(product.id);
     expect(favorites.isFavorite(product), isFalse);
     favorites.close();
   });

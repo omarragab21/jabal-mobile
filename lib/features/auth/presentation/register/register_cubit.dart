@@ -114,7 +114,16 @@ class RegisterCubit extends Cubit<RegisterState> {
       return;
     }
 
-    emit(state.copyWith(status: RegisterStatus.loading, failure: () => null));
+    emit(
+      state.copyWith(
+        status: RegisterStatus.loading,
+        nameError: () => null,
+        emailError: () => null,
+        phoneError: () => null,
+        passwordError: () => null,
+        failure: () => null,
+      ),
+    );
     final phone = _phone;
     final result = await _register(
       RegistrationData(
@@ -124,9 +133,9 @@ class RegisterCubit extends Cubit<RegisterState> {
         password: _password,
       ),
     );
+    if (isClosed) return;
     result.when(
-      success: (_) =>
-          emit(state.copyWith(status: RegisterStatus.success, phone: phone)),
+      success: (_) => emit(state.copyWith(status: RegisterStatus.success)),
       failure: (f) => emit(
         state.copyWith(status: RegisterStatus.failure, failure: () => f),
       ),

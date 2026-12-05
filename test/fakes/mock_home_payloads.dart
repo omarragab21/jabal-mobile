@@ -1,10 +1,10 @@
-// Demo payloads in the exact shape of the website's `/v1/site` API, so the
+// Demo payloads in the exact shape of the website's `/v1/mobile` API, so the
 // mock data source runs them through the same models as the real backend.
 // Category ids, image URLs and the news bar texts are the live ones.
 
 const String _storage = 'https://backend-jabal.be-kite.com/public/storage';
 
-/// `GET /v1/site/settings` -> `data.news_bar_items`
+/// `GET /v1/mobile/settings` -> `data.news_bar_items`
 const List<Map<String, dynamic>> mockNewsBarItems = [
   {
     'id': 'news-1',
@@ -47,13 +47,13 @@ const List<Map<String, dynamic>> mockNewsBarItems = [
   },
 ];
 
-/// `GET /v1/site/settings` -> `data` (only the support contact). The value is
+/// `GET /v1/mobile/settings` -> `data` (only the support contact). The value is
 /// the store's live `whatsapp` setting.
 const Map<String, dynamic> mockSettings = {
   'whatsapp': 'https://wa.me/966500000000',
 };
 
-/// `GET /v1/site/sliders` -> `data`
+/// `GET /v1/mobile/sliders` -> `data`
 const List<Map<String, dynamic>> mockSliders = [
   {
     'id': 1,
@@ -160,7 +160,7 @@ Map<String, dynamic> _section(
   ],
 );
 
-/// `GET /v1/site/categories` -> `data`, in the order the design shows them.
+/// `GET /v1/mobile/categories` -> `data`, in the order the design shows them.
 final List<Map<String, dynamic>> mockCategories = [
   _section(
     64,
@@ -229,7 +229,7 @@ Map<String, dynamic> _findCategory(int id) {
   throw StateError('Unknown mock category $id');
 }
 
-/// `GET /v1/site/products/all_products` -> `data`, in [languageCode] (the
+/// `GET /v1/mobile/products/all-products` -> `data`, in [languageCode] (the
 /// API localizes attribute names by the request language).
 List<Map<String, dynamic>> mockProducts(String languageCode) {
   final ar = languageCode == 'ar';

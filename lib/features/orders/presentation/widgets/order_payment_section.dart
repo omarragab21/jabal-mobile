@@ -25,10 +25,6 @@ class OrderPaymentContent extends StatelessWidget {
       children: [
         Row(
           children: [
-            if (card) ...[
-              _BrandBadge(brand: payment.cardBrand),
-              SizedBox(width: 12.w),
-            ],
             Expanded(
               child: Text(
                 card ? t('credit_card') : t('cash'),
@@ -47,6 +43,7 @@ class OrderPaymentContent extends StatelessWidget {
         _AmountRow(label: t('subtotal'), value: money(order.subtotal)),
         _AmountRow(label: t('delivery_fee'), value: money(order.deliveryFee)),
         _AmountRow(label: t('discounts'), value: money(order.discount)),
+        if (order.tax > 0) _AmountRow(label: t('tax'), value: money(order.tax)),
         Padding(
           padding: EdgeInsets.symmetric(vertical: 8.h),
           child: const Divider(height: 1, color: AppColors.neutral200),
@@ -114,33 +111,6 @@ class _PaidChip extends StatelessWidget {
             style: AppTextStyles.textSmRegular.copyWith(color: color),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The card network's name in its colour (no logo asset yet).
-class _BrandBadge extends StatelessWidget {
-  const _BrandBadge({required this.brand});
-
-  final String? brand;
-
-  @override
-  Widget build(BuildContext context) {
-    final visa = brand == 'visa';
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundBody,
-        borderRadius: BorderRadius.circular(4.r),
-        border: Border.all(color: AppColors.neutral200),
-      ),
-      child: Text(
-        (brand ?? 'card').toUpperCase(),
-        style: AppTextStyles.textXsBold.copyWith(
-          color: visa ? const Color(0xFF172B85) : AppColors.textLabel,
-          fontStyle: FontStyle.italic,
-        ),
       ),
     );
   }

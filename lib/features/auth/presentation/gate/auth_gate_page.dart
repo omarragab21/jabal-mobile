@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -16,14 +17,25 @@ class AuthGatePage extends StatelessWidget {
       listener: (context, destination) {
         final route = switch (destination) {
           AuthGateDestination.home => AppRoutes.main,
-          AuthGateDestination.login => AppRoutes.login,
+          AuthGateDestination.login ||
+          AuthGateDestination.sessionExpired => AppRoutes.login,
           AuthGateDestination.checking => null,
         };
+        if (destination == AuthGateDestination.sessionExpired) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('auth.errors.session_expired'.tr())),
+          );
+        }
         if (route != null) {
           Navigator.of(context).pushReplacementNamed(route);
         }
       },
-      child: const Scaffold(backgroundColor: AppColors.backgroundBody),
+      child: const Scaffold(
+        backgroundColor: AppColors.backgroundBody,
+        body: Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      ),
     );
   }
 }

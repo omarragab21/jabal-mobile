@@ -2,7 +2,6 @@ import '../../../../core/validation/validator.dart';
 import 'email_validator.dart';
 import 'login_password_validator.dart';
 import 'name_validator.dart';
-import 'otp_validator.dart';
 import 'password_validator.dart';
 import 'phone_number_validator.dart';
 
@@ -11,13 +10,11 @@ class AuthValidation {
   AuthValidation({required this.phone})
     : name = NameValidator(),
       email = EmailValidator(),
-      loginPassword = const LoginPasswordValidator(),
-      otp = OtpValidator();
+      loginPassword = const LoginPasswordValidator();
 
   final Validator<String> name;
   final Validator<String> email;
   final Validator<String> loginPassword;
-  final Validator<String> otp;
   final PhoneNumberValidator phone;
 
   /// Sign-up password rules; [personalData] = name/email/phone fragments the

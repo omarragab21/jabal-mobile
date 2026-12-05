@@ -18,7 +18,6 @@ class AccountActions {
   const AccountActions({
     required this.openPersonalInfo,
     required this.openAddresses,
-    required this.openPaymentCards,
     required this.openSupport,
     required this.openPolicies,
     required this.openCommunity,
@@ -30,7 +29,6 @@ class AccountActions {
 
   final Future<void> Function(BuildContext context) openPersonalInfo;
   final Future<void> Function(BuildContext context) openAddresses;
-  final Future<void> Function(BuildContext context) openPaymentCards;
   final Future<void> Function(BuildContext context) openSupport;
   final Future<void> Function(BuildContext context) openPolicies;
   final Future<void> Function(BuildContext context) openCommunity;
@@ -111,12 +109,6 @@ class AccountPage extends StatelessWidget {
                         iconAsset: 'assets/icons/account/addresses.svg',
                         label: t('addresses'),
                         onTap: () => open(actions.openAddresses),
-                      ),
-                      AppMenuRow(
-                        key: const ValueKey('menu-cards'),
-                        iconAsset: 'assets/icons/account/cards.svg',
-                        label: t('payment_cards'),
-                        onTap: () => open(actions.openPaymentCards),
                       ),
                       AppMenuRow(
                         key: const ValueKey('menu-support'),

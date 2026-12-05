@@ -9,7 +9,6 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../auth_messages.dart';
-import '../otp/otp_args.dart';
 import '../widgets/auth_footer_link.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/country_picker_sheet.dart';
@@ -56,14 +55,12 @@ class _RegisterPageState extends State<RegisterPage> {
         if (state.status == RegisterStatus.success) {
           Navigator.of(
             context,
-          ).pushNamed(AppRoutes.otp, arguments: OtpArgs(phone: state.phone!));
+          ).pushNamedAndRemoveUntil(AppRoutes.main, (_) => false);
         } else if (state.status == RegisterStatus.failure &&
             state.failure != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                AuthMessages.failure(state.failure!).tr(context: context),
-              ),
+              content: Text(AuthMessages.failureText(context, state.failure!)),
             ),
           );
         }
@@ -145,7 +142,7 @@ class _RegisterPageState extends State<RegisterPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AppButton(
-              label: 'auth.register.send_code'.tr(context: context),
+              label: 'auth.register.submit'.tr(context: context),
               onPressed: state.isLoading ? null : () => _submit(context),
             ),
             SizedBox(height: 16.h),

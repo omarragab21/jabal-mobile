@@ -86,7 +86,9 @@ class _LegalDocumentPageState extends State<LegalDocumentPage> {
       builder: (context, snapshot) {
         final document = snapshot.data;
         return AppSubPage(
-          title: document?.title ?? fallbackTitle,
+          title: document == null || document.title.isEmpty
+              ? fallbackTitle
+              : document.title,
           body: switch (snapshot.connectionState) {
             ConnectionState.done when document == null => Center(
               child: Text(
@@ -99,12 +101,13 @@ class _LegalDocumentPageState extends State<LegalDocumentPage> {
             ConnectionState.done => ListView(
               padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 32.h),
               children: [
-                Text(
-                  document!.intro,
-                  style: AppTextStyles.textMdRegular.copyWith(
-                    color: AppColors.textSecondary,
+                if (document!.intro.isNotEmpty)
+                  Text(
+                    document.intro,
+                    style: AppTextStyles.textMdRegular.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
                 for (var i = 0; i < document.sections.length; i++) ...[
                   SizedBox(height: 20.h),
                   Text(

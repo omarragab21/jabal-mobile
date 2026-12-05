@@ -9,7 +9,7 @@ import '../../domain/entities/checkout_entities.dart';
 /// What can be explained with a tap on a row's chevron.
 enum PriceInfo { savings, discounts, delivery }
 
-/// The payment summary: subtotal, savings, discounts, delivery, wallet and
+/// The payment summary: subtotal, savings, discounts, delivery, tax and
 /// the total to pay. Rows with a chevron explain themselves on tap.
 class PriceSummaryContent extends StatelessWidget {
   const PriceSummaryContent({
@@ -49,11 +49,11 @@ class PriceSummaryContent extends StatelessWidget {
           value: money(pricing.deliveryFee),
           onInfo: () => onInfo(PriceInfo.delivery),
         ),
-        if (pricing.walletUsed > 0)
+        if (pricing.tax > 0)
           _Row(
-            key: const ValueKey('price-wallet'),
-            label: t('from_wallet'),
-            value: '- ${money(pricing.walletUsed)}',
+            key: const ValueKey('price-tax'),
+            label: t('tax'),
+            value: money(pricing.tax),
           ),
         Padding(
           padding: EdgeInsets.symmetric(vertical: 8.h),
@@ -62,7 +62,7 @@ class PriceSummaryContent extends StatelessWidget {
         _Row(
           key: const ValueKey('price-total'),
           label: t('total'),
-          value: money(pricing.payable),
+          value: money(pricing.total),
           bold: true,
         ),
       ],

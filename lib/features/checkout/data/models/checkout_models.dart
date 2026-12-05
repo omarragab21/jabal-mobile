@@ -1,22 +1,48 @@
 import '../../../../core/utils/json_reader.dart';
 import '../../domain/entities/checkout_entities.dart';
 
-/// Parses the API's checkout JSON into domain entities.
+/// Between the API's JSON and the checkout entities.
 abstract final class CheckoutModels {
-  static CheckoutOptions options(Map<String, dynamic> json) => CheckoutOptions(
-    walletBalance: JsonReader.decimal(json['wallet_balance']),
-    deliveryFee: JsonReader.decimal(json['delivery_fee']),
-    applePayAvailable: JsonReader.boolean(json['apple_pay'], true),
-  );
+  /// From the store settings.
+  static CheckoutOptions options(Map<String, dynamic> settings) {
+    double amount(String key, [String? other]) {
+      final value =
+          JsonReader.decimalOrNull(settings[key]) ??
+          (other == null ? null : JsonReader.decimalOrNull(settings[other])) ??
+          0;
+      return value < 0 ? 0 : value;
+    }
 
-  static PromoDiscount promo(Map<String, dynamic> json) => PromoDiscount(
-    code: JsonReader.string(json['code']),
-    amount: JsonReader.decimal(json['discount']),
-  );
+    final tax = amount('vat_percentage', 'tax_rate');
+    return CheckoutOptions(
+      deliveryFee: amount('default_shipping_cost', 'shipping_cost'),
+      freeDeliveryThreshold: amount('free_delivery_threshold'),
+      // Some stores write 15%, others 0.15.
+      taxRate: tax > 0 && tax < 1 ? tax * 100 : tax,
+    );
+  }
+
+  static PromoDiscount promo(Map<String, dynamic> json, String code) =>
+      PromoDiscount(
+        code: JsonReader.string(json['code'], code),
+        amount: JsonReader.decimal(json['discount_amount']),
+      );
+
+  static Map<String, dynamic> orderBody(PlaceOrderRequest request) => {
+    'items': [
+      for (final line in request.lines)
+        {'product_id': line.productId, 'quantity': line.quantity},
+    ],
+    'shipping_address': request.shippingAddress,
+    'billing_address': request.shippingAddress,
+    'payment_method': 'cash_on_delivery',
+    'shipping_cost': request.shippingCost,
+    'coupon_code': ?request.promoCode,
+    'notes': ?request.notes,
+  };
 
   static PlacedOrder placedOrder(Map<String, dynamic> json) => PlacedOrder(
     id: JsonReader.string(json['id']),
-    number: JsonReader.string(json['number']),
-    gatewayUrl: JsonReader.stringOrNull(json['gateway_url']),
+    number: JsonReader.string(json['order_number']),
   );
 }

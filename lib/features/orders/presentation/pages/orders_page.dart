@@ -63,7 +63,7 @@ class OrdersPage extends StatelessWidget {
                           order: order,
                           onTap: () async {
                             await onOpenOrder(order);
-                            // The order may have been cancelled meanwhile.
+                            // The status may have changed meanwhile.
                             await cubit.load(silent: true);
                           },
                         );

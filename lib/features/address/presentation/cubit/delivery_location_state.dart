@@ -22,6 +22,7 @@ class DeliveryLocationState extends Equatable {
     this.selection,
     this.locating = false,
     this.locationFailure,
+    this.loadFailure,
     this.hintDismissed = false,
   });
 
@@ -38,6 +39,9 @@ class DeliveryLocationState extends Equatable {
   final Failure? locationFailure;
   final bool hintDismissed;
 
+  /// Why the saved addresses could not be read.
+  final Failure? loadFailure;
+
   /// The hint to show, or null when there is none (or it was dismissed).
   DeliveryHint? get hint {
     if (status != DeliveryLocationStatus.ready || hintDismissed) return null;
@@ -52,6 +56,7 @@ class DeliveryLocationState extends Equatable {
     DeliveryLocation? Function()? selection,
     bool? locating,
     Failure? Function()? locationFailure,
+    Failure? Function()? loadFailure,
     bool? hintDismissed,
   }) => DeliveryLocationState(
     status: status ?? this.status,
@@ -62,6 +67,7 @@ class DeliveryLocationState extends Equatable {
         ? locationFailure()
         : this.locationFailure,
     hintDismissed: hintDismissed ?? this.hintDismissed,
+    loadFailure: loadFailure != null ? loadFailure() : this.loadFailure,
   );
 
   @override
@@ -72,5 +78,6 @@ class DeliveryLocationState extends Equatable {
     locating,
     locationFailure,
     hintDismissed,
+    loadFailure,
   ];
 }

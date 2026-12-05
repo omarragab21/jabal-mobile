@@ -4,7 +4,6 @@ abstract final class AppRoutes {
   static const String gate = '/gate';
   static const String login = '/login';
   static const String register = '/register';
-  static const String otp = '/otp';
   static const String main = '/main';
   static const String category = '/category';
   static const String product = '/product';

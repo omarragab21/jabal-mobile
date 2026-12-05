@@ -8,7 +8,6 @@ import '../cart/domain/usecases/add_to_cart.dart';
 import '../cart/domain/usecases/update_cart_item.dart';
 import '../cart/domain/usecases/watch_cart_count.dart';
 import '../home/presentation/cubit/favorites_cubit.dart';
-import 'data/datasources/mock_product_details_remote_data_source.dart';
 import 'data/datasources/product_details_remote_data_source.dart';
 import 'data/repositories/product_details_repository_impl.dart';
 import 'domain/repositories/product_details_repository.dart';
@@ -17,26 +16,22 @@ import 'presentation/cubit/product_details_cubit.dart';
 import 'presentation/pages/product_details_page.dart';
 import 'presentation/product_details_args.dart';
 
-/// The product page. It runs on mock data until a real
-/// [ProductDetailsRemoteDataSource] is passed as [remote]; the cart use cases
-/// and the favourites are the app's shared ones.
+/// The product page; the cart use cases and the favourites are the app's
+/// shared ones.
 class ProductDetailsModule {
   ProductDetailsModule({
     required AddToCart addToCart,
     required UpdateCartItem updateCartItem,
     required WatchCartCount watchCartCount,
     required FavoritesCubit favorites,
-    ProductDetailsRemoteDataSource? remote,
+    required ProductDetailsRemoteDataSource remote,
     LinkOpener? linkOpener,
     ClipboardWriter? clipboard,
-    Duration latency = const Duration(milliseconds: 500),
   }) : _addToCart = addToCart,
        _updateCartItem = updateCartItem,
        _watchCartCount = watchCartCount,
        _favorites = favorites,
-       _repository = ProductDetailsRepositoryImpl(
-         remote ?? MockProductDetailsRemoteDataSource(latency: latency),
-       ),
+       _repository = ProductDetailsRepositoryImpl(remote),
        _shareLink = ShareLink(
          linkOpener ?? const UrlLauncherLinkOpener(),
          clipboard ?? const SystemClipboardWriter(),

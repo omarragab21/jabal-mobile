@@ -1,8 +1,9 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/widgets/app_page_header.dart';
 import 'package:dr_jabel/features/address/presentation/widgets/hint_tooltip.dart';
-import 'package:dr_jabel/features/home/data/datasources/mock_home_remote_data_source.dart';
+import '../fakes/mock_home_remote_data_source.dart';
 import 'package:dr_jabel/features/home/presentation/pages/category_page.dart';
 import 'package:dr_jabel/features/home/data/models/product_category_model.dart';
 import 'package:dr_jabel/features/home/presentation/widgets/ask_cards.dart';
@@ -20,12 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
 
-const _session = {
-  StorageKeys.onboardingSeen: true,
-  StorageKeys.authToken: 'mock-token-1',
-  StorageKeys.authUser:
-      '{"id":"1","name":"Ahmad Ali","phone":"+962791234567","email":null}',
-};
+const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 const _english = {..._session, StorageKeys.languageCode: 'en'};
 
 /// Categories fail until [healthy] is switched on.
@@ -151,17 +147,17 @@ void main() {
         find.descendant(of: card, matching: find.text(text));
     expect(inCard('فيتامين د3 5000 وحدة'), findsOneWidget);
     expect(inCard('60 كبسولة'), findsOneWidget);
-    expect(inCard('8.25 د.أ'), findsOneWidget);
-    final old = tester.widget<Text>(inCard('9.75 د.أ'));
+    expect(inCard('8.25 ر.س'), findsOneWidget);
+    final old = tester.widget<Text>(inCard('9.75 ر.س'));
     expect(old.style?.decoration, TextDecoration.lineThrough);
     // the paid price leads: it starts at the card's right edge
     expect(
-      tester.getTopRight(inCard('8.25 د.أ')).dx,
+      tester.getTopRight(inCard('8.25 ر.س')).dx,
       closeTo(tester.getTopRight(card).dx, 0.5),
     );
     // no discount -> no crossed-out price
     expect(
-      find.descendant(of: _card(104), matching: find.textContaining('د.أ')),
+      find.descendant(of: _card(104), matching: find.textContaining('ر.س')),
       findsOneWidget,
     );
 
@@ -232,7 +228,7 @@ void main() {
     expect(inCard('Vitamin D3 5000 IU'), findsOneWidget);
     expect(inCard('60 capsules'), findsOneWidget);
     expect(
-      tester.getTopLeft(inCard('8.25 JOD')).dx,
+      tester.getTopLeft(inCard('8.25 SAR')).dx,
       closeTo(tester.getTopLeft(card).dx, 0.5),
     );
     final heart = find.descendant(

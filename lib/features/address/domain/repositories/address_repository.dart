@@ -6,8 +6,8 @@ import '../entities/delivery_location.dart';
 abstract interface class AddressRepository {
   Future<Result<List<Address>>> getAddresses();
 
-  /// Adds the address, or replaces the one with the same id.
-  Future<Result<void>> saveAddress(Address address);
+  /// Adds the address (empty id) or changes it; returns it as saved.
+  Future<Result<Address>> saveAddress(Address address);
 
   Future<Result<void>> deleteAddress(String id);
 

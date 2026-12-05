@@ -1,5 +1,4 @@
-/// Where search suggestions come from. [MockSearchRemoteDataSource] stands in
-/// until the API exists.
+/// Where search suggestions come from.
 abstract interface class SearchRemoteDataSource {
   Future<List<String>> fetchSuggestions(String query, String languageCode);
 }

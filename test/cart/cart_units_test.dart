@@ -1,7 +1,7 @@
 import 'package:dr_jabel/core/error/failures.dart';
 import 'package:dr_jabel/core/utils/result.dart';
-import 'package:dr_jabel/features/cart/data/datasources/mock_cart_catalogue.dart';
-import 'package:dr_jabel/features/cart/data/repositories/mock_cart_repository.dart';
+import '../fakes/mock_cart_catalogue.dart';
+import '../fakes/mock_cart_repository.dart';
 import 'package:dr_jabel/features/cart/domain/entities/cart.dart';
 import 'package:dr_jabel/features/cart/domain/entities/cart_line.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/cart_use_cases.dart';

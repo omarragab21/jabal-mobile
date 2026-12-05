@@ -3,7 +3,6 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/countries/countries.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/validation/validation_error.dart';
-import '../../domain/entities/phone_number.dart';
 
 enum RegisterStatus { idle, loading, success, failure }
 
@@ -16,7 +15,6 @@ class RegisterState extends Equatable {
     this.phoneError,
     this.passwordError,
     this.failure,
-    this.phone,
   }) : country = country ?? Countries.defaultCountry;
 
   final Country country;
@@ -26,7 +24,6 @@ class RegisterState extends Equatable {
   final ValidationError? phoneError;
   final ValidationError? passwordError;
   final Failure? failure;
-  final PhoneNumber? phone;
 
   bool get isLoading => status == RegisterStatus.loading;
 
@@ -38,7 +35,6 @@ class RegisterState extends Equatable {
     ValidationError? Function()? phoneError,
     ValidationError? Function()? passwordError,
     Failure? Function()? failure,
-    PhoneNumber? phone,
   }) => RegisterState(
     country: country ?? this.country,
     status: status ?? this.status,
@@ -47,7 +43,6 @@ class RegisterState extends Equatable {
     phoneError: phoneError != null ? phoneError() : this.phoneError,
     passwordError: passwordError != null ? passwordError() : this.passwordError,
     failure: failure != null ? failure() : this.failure,
-    phone: phone ?? this.phone,
   );
 
   @override
@@ -59,6 +54,5 @@ class RegisterState extends Equatable {
     phoneError,
     passwordError,
     failure,
-    phone,
   ];
 }

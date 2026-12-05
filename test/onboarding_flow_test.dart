@@ -1,3 +1,4 @@
+import 'fakes/fake_account.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,7 +6,6 @@ import 'package:dr_jabel/core/localization/app_localization.dart';
 import 'package:dr_jabel/core/localization/locale_service.dart';
 import 'package:dr_jabel/core/storage/shared_prefs_storage.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
-import 'package:dr_jabel/features/auth/data/datasources/mock_auth_remote_data_source.dart';
 import 'package:dr_jabel/main.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
@@ -44,10 +44,7 @@ Future<void> _pump(
       startLocale: service.load(),
       assetLoader: const _FileLoader(),
       child: MyApp(
-        router: buildAppRouter(
-          storage,
-          authRemote: MockAuthRemoteDataSource(latency: Duration.zero),
-        ),
+        router: buildAppRouter(storage, authRemote: FakeAuthRemote()),
         localeService: service,
       ),
     ),

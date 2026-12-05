@@ -12,10 +12,4 @@ enum OrderStatus {
     pendingApproval || inPreparation || onTheWay => true,
     delivered || cancelled => false,
   };
-
-  /// The customer may cancel only before the store starts preparing.
-  bool get isCancellable => this == pendingApproval;
 }
-
-/// Who cancelled an order, which changes the message shown to the customer.
-enum CancelledBy { customer, store }

@@ -18,12 +18,10 @@ import 'presentation/pages/support_page.dart';
 /// that points outside the app.
 class SupportModule {
   SupportModule({
-    StoreInfoRemoteDataSource? remote,
+    required StoreInfoRemoteDataSource remote,
     LinkOpener? linkOpener,
     ClipboardWriter? clipboard,
-  }) : _repository = StoreInfoRepositoryImpl(
-         remote ?? const MockStoreInfoRemoteDataSource(),
-       ),
+  }) : _repository = StoreInfoRepositoryImpl(remote),
        _opener = linkOpener ?? const UrlLauncherLinkOpener(),
        _clipboard = clipboard ?? const SystemClipboardWriter();
 

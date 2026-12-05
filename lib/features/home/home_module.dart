@@ -5,7 +5,7 @@ import '../../core/platform/link_opener.dart';
 import '../cart/domain/usecases/add_to_cart.dart';
 import '../cart/domain/usecases/watch_cart_count.dart';
 import 'data/datasources/home_remote_data_source.dart';
-import 'data/datasources/mock_home_remote_data_source.dart';
+import 'data/datasources/wishlist_remote_data_source.dart';
 import 'data/repositories/home_repository_impl.dart';
 import 'domain/entities/product_category.dart';
 import 'domain/repositories/home_repository.dart';
@@ -21,22 +21,20 @@ import 'presentation/pages/category_page.dart';
 import 'presentation/pages/home_page.dart';
 import 'presentation/widgets/product_tile.dart';
 
-/// Wires the home feature and its category pages. It runs on mock data until
-/// a real [HomeRemoteDataSource] (`ApiHomeRemoteDataSource`) is passed as
-/// [remote].
+/// Wires the home feature and its category pages.
 class HomeModule {
   HomeModule({
     required AddToCart addToCart,
     required WatchCartCount watchCartCount,
-    HomeRemoteDataSource? remote,
+    required HomeRemoteDataSource remote,
+    required WishlistRemoteDataSource wishlist,
     LinkOpener? linkOpener,
     this.animations = true,
   }) : _linkOpener = linkOpener ?? const UrlLauncherLinkOpener(),
        _addToCart = addToCart,
        _watchCartCount = watchCartCount,
-       _repository = HomeRepositoryImpl(
-         remote ?? const MockHomeRemoteDataSource(),
-       );
+       _repository = HomeRepositoryImpl(remote),
+       _favorites = FavoritesCubit(wishlist);
 
   final LinkOpener _linkOpener;
   final AddToCart _addToCart;
@@ -44,7 +42,7 @@ class HomeModule {
   final HomeRepository _repository;
 
   /// One favourites list for the home page and every category page.
-  final FavoritesCubit _favorites = FavoritesCubit();
+  final FavoritesCubit _favorites;
 
   /// The catalogue, for the features that show the same products.
   HomeRepository get repository => _repository;

@@ -1,107 +1,146 @@
 import '../../../../core/utils/json_reader.dart';
+import '../../../../core/utils/media_url.dart';
 import '../../domain/entities/order.dart';
 import '../../domain/entities/order_status.dart';
 
-/// Parses the API's order JSON into the domain [Order].
+/// [Order] parsed from `/v1/mobile/orders`.
 abstract final class OrderModel {
-  static Order fromJson(Map<String, dynamic> json) {
-    final window = JsonReader.integer(json['cancel_window_seconds'], -1);
+  static Order fromJson(Map<String, dynamic> json, String languageCode) {
+    final status = statusOf(json['status']);
+    final createdAt =
+        _date(json['created_at']) ?? DateTime.fromMillisecondsSinceEpoch(0);
     return Order(
       id: JsonReader.string(json['id']),
-      number: JsonReader.string(json['number']),
-      createdAt: _date(json['created_at']),
-      status: _status(json['status']),
+      number: JsonReader.string(json['order_number']),
+      createdAt: createdAt,
+      status: status,
       items: [
-        for (final item in JsonReader.mapList(json['items'])) _item(item),
+        for (final item in JsonReader.mapList(json['items']))
+          _item(item, languageCode),
       ],
-      recipient: _recipient(JsonReader.map(json['recipient'])),
-      payment: _payment(JsonReader.map(json['payment'])),
+      address: JsonReader.string(json['shipping_address']),
+      payment: OrderPayment(
+        method: JsonReader.string(json['payment_method']).startsWith('cash')
+            ? PaymentMethod.cash
+            : PaymentMethod.card,
+        paid: JsonReader.string(json['payment_status']) == 'paid',
+      ),
       subtotal: JsonReader.decimal(json['subtotal']),
-      deliveryFee: JsonReader.decimal(json['delivery_fee']),
+      deliveryFee: JsonReader.decimal(json['shipping_cost']),
       discount: JsonReader.decimal(json['discount']),
-      total: JsonReader.decimal(json['total']),
-      timeline: [
-        for (final step in JsonReader.mapList(json['timeline'])) _step(step),
-      ],
-      courier: json['courier'] is Map
-          ? _courier(JsonReader.map(json['courier']))
-          : null,
-      cancelledBy: _cancelledBy(json['cancelled_by']),
-      cancelWindow: window >= 0 ? Duration(seconds: window) : null,
+      tax: JsonReader.decimal(json['tax_amount']),
+      total: JsonReader.decimal(json['total_amount']),
+      notes: JsonReader.stringOrNull(json['notes']),
+      timeline: _timeline(
+        status,
+        createdAt: createdAt,
+        updatedAt: _date(json['updated_at']),
+        shippedAt: _date(json['shipped_at']),
+        deliveredAt: _date(json['delivered_at']),
+      ),
     );
   }
 
-  static DateTime _date(Object? value) =>
-      DateTime.tryParse(JsonReader.string(value)) ??
-      DateTime.fromMillisecondsSinceEpoch(0);
+  /// The server's dates carry their offset; shown in the phone's time.
+  static DateTime? _date(Object? value) =>
+      DateTime.tryParse(JsonReader.string(value))?.toLocal();
 
-  static OrderStatus _status(Object? value) =>
-      switch (JsonReader.string(value)) {
-        'pending_approval' => OrderStatus.pendingApproval,
-        'in_preparation' => OrderStatus.inPreparation,
-        'on_the_way' => OrderStatus.onTheWay,
-        'delivered' => OrderStatus.delivered,
-        'cancelled' => OrderStatus.cancelled,
+  static OrderStatus statusOf(Object? value) =>
+      switch (JsonReader.string(value).toLowerCase()) {
+        'confirmed' ||
+        'paid_confirmed' ||
+        'processing' => OrderStatus.inPreparation,
+        'shipped' ||
+        'in_transit' ||
+        'shipping' ||
+        'delivering' ||
+        'in_delivery' => OrderStatus.onTheWay,
+        'delivered' || 'completed' => OrderStatus.delivered,
+        'cancelled' ||
+        'failed' ||
+        'returned' ||
+        'refunded' => OrderStatus.cancelled,
         _ => OrderStatus.pendingApproval,
       };
 
-  static CancelledBy? _cancelledBy(Object? value) =>
-      switch (JsonReader.string(value)) {
-        'customer' => CancelledBy.customer,
-        'store' => CancelledBy.store,
-        _ => null,
-      };
+  static OrderItem _item(Map<String, dynamic> json, String languageCode) {
+    final product = JsonReader.map(json['product']);
+    final quantity = JsonReader.integer(json['quantity'], 1);
+    var price = JsonReader.decimal(json['unit_price']);
+    final lineTotal = JsonReader.decimalOrNull(json['total_price']);
+    // As on the website: when they disagree, the line total is what was
+    // charged.
+    if (lineTotal != null &&
+        quantity > 0 &&
+        (price * quantity - lineTotal).abs() > 0.01) {
+      price = lineTotal / quantity;
+    }
+    final translated = JsonReader.stringOrNull(
+      JsonReader.map(
+        JsonReader.map(product['translations'])[languageCode],
+      )['name'],
+    );
+    return OrderItem(
+      id: JsonReader.string(json['id']),
+      name: translated ?? JsonReader.string(json['product_name']),
+      quantity: quantity,
+      price: price,
+      imageUrl: mediaUrl(JsonReader.stringOrNull(product['image_url'])),
+      note: JsonReader.stringOrNull(json['description']),
+    );
+  }
 
-  static OrderItem _item(Map<String, dynamic> json) => OrderItem(
-    id: JsonReader.string(json['id']),
-    name: JsonReader.string(json['name']),
-    quantity: JsonReader.integer(json['quantity'], 1),
-    price: JsonReader.decimal(json['price']),
-    originalPrice: JsonReader.decimalOrNull(json['original_price']),
-    imageUrl: JsonReader.stringOrNull(json['image']),
-    note: JsonReader.stringOrNull(json['note']),
-  );
-
-  static OrderRecipient _recipient(Map<String, dynamic> json) => OrderRecipient(
-    name: JsonReader.string(json['name']),
-    address: JsonReader.string(json['address']),
-  );
-
-  static OrderPayment _payment(Map<String, dynamic> json) => OrderPayment(
-    method: JsonReader.string(json['method']) == 'cash'
-        ? PaymentMethod.cash
-        : PaymentMethod.card,
-    paid: JsonReader.boolean(json['paid']),
-    cardBrand: JsonReader.stringOrNull(json['card_brand']),
-  );
-
-  static OrderCourier _courier(Map<String, dynamic> json) => OrderCourier(
-    name: JsonReader.string(json['name']),
-    phone: JsonReader.string(json['phone']),
-    etaMinutes: json['eta_minutes'] == null
-        ? null
-        : JsonReader.integer(json['eta_minutes']),
-    eta: DateTime.tryParse(JsonReader.string(json['eta'])),
-    handoverCode: JsonReader.stringOrNull(json['handover_code']),
-  );
-
-  static OrderTimelineStep _step(Map<String, dynamic> json) =>
+  /// The journey, built from the status and the dates the server records.
+  static List<OrderTimelineStep> _timeline(
+    OrderStatus status, {
+    required DateTime createdAt,
+    DateTime? updatedAt,
+    DateTime? shippedAt,
+    DateTime? deliveredAt,
+  }) {
+    final received = OrderTimelineStep(
+      kind: TimelineStepKind.received,
+      state: TimelineStepState.done,
+      time: createdAt,
+    );
+    if (status == OrderStatus.cancelled) {
+      return [
+        received,
+        OrderTimelineStep(
+          kind: TimelineStepKind.cancelled,
+          state: TimelineStepState.current,
+          time: updatedAt,
+        ),
+      ];
+    }
+    TimelineStepState at(OrderStatus step) => status.index > step.index
+        ? TimelineStepState.done
+        : status == step
+        ? TimelineStepState.current
+        : TimelineStepState.upcoming;
+    return [
+      received,
+      status == OrderStatus.pendingApproval
+          ? const OrderTimelineStep(
+              kind: TimelineStepKind.awaitingStore,
+              state: TimelineStepState.current,
+            )
+          : OrderTimelineStep(
+              kind: TimelineStepKind.preparing,
+              state: at(OrderStatus.inPreparation),
+            ),
       OrderTimelineStep(
-        kind: switch (JsonReader.string(json['kind'])) {
-          'received' => TimelineStepKind.received,
-          'awaiting_store' => TimelineStepKind.awaitingStore,
-          'accepted' => TimelineStepKind.accepted,
-          'preparing' => TimelineStepKind.preparing,
-          'handed_to_courier' => TimelineStepKind.handedToCourier,
-          'delivered' => TimelineStepKind.delivered,
-          'cancelled' => TimelineStepKind.cancelled,
-          _ => TimelineStepKind.received,
-        },
-        state: switch (JsonReader.string(json['state'])) {
-          'done' => TimelineStepState.done,
-          'current' => TimelineStepState.current,
-          _ => TimelineStepState.upcoming,
-        },
-        time: _date(json['at']),
-      );
+        kind: TimelineStepKind.handedToCourier,
+        state: at(OrderStatus.onTheWay),
+        time: shippedAt,
+      ),
+      OrderTimelineStep(
+        kind: TimelineStepKind.delivered,
+        state: status == OrderStatus.delivered
+            ? TimelineStepState.done
+            : TimelineStepState.upcoming,
+        time: deliveredAt,
+      ),
+    ];
+  }
 }

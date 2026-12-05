@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'api_client.dart';
 import 'error_mapper.dart';
 import 'interceptors/auth_interceptor.dart';
+import 'interceptors/language_interceptor.dart';
 import 'interceptors/logging_interceptor.dart';
 import 'network_config.dart';
 import 'token_provider.dart';
@@ -12,6 +13,8 @@ class DioApiClient implements ApiClient {
   DioApiClient({
     required NetworkConfig config,
     TokenProvider? tokenProvider,
+    Future<void> Function()? onSessionExpired,
+    String Function()? languageCode,
     DioErrorMapper errorMapper = const DioErrorMapper(),
     Dio? dio,
   }) : _errorMapper = errorMapper,
@@ -26,8 +29,13 @@ class DioApiClient implements ApiClient {
         'Content-Type': 'application/json',
       },
     );
+    if (languageCode != null) {
+      _dio.interceptors.add(LanguageInterceptor(languageCode));
+    }
     if (tokenProvider != null) {
-      _dio.interceptors.add(AuthInterceptor(tokenProvider));
+      _dio.interceptors.add(
+        AuthInterceptor(tokenProvider, onExpired: onSessionExpired),
+      );
     }
     if (config.enableLogging) {
       _dio.interceptors.add(AppLoggingInterceptor());

@@ -1,8 +1,8 @@
-import '../../../../core/utils/result.dart';
-import '../../../home/data/datasources/mock_home_payloads.dart';
-import '../../../home/data/models/product_model.dart';
-import '../../domain/entities/cart.dart';
-import '../../domain/repositories/cart_catalogue.dart';
+import 'package:dr_jabel/core/utils/result.dart';
+import 'mock_home_payloads.dart';
+import 'package:dr_jabel/features/home/data/models/product_model.dart';
+import 'package:dr_jabel/features/cart/domain/entities/cart.dart';
+import 'package:dr_jabel/features/cart/domain/repositories/cart_catalogue.dart';
 
 /// Demo catalogue: the home page's own demo products, parsed by the real
 /// product model after a short fake delay.

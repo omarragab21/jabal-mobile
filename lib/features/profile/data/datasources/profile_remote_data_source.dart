@@ -1,39 +1,43 @@
-import '../../../../core/error/exceptions.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/utils/json_reader.dart';
+import '../../../auth/data/models/auth_session_model.dart';
 
-/// The backend side of changing the account phone number.
+/// The backend side of the profile. Every call answers with the account as it
+/// is afterwards and throws an `AppException` on failure.
 abstract interface class ProfileRemoteDataSource {
-  /// Sends a code to [e164]. Throws an `AppException` on failure.
-  Future<void> requestPhoneChange(String e164);
+  Future<AuthUserModel> fetchProfile();
 
-  /// Throws `ServerException(invalidOtp)` when [code] is wrong.
-  Future<void> confirmPhoneChange(String e164, String code);
+  /// Changes only the fields that are given.
+  Future<AuthUserModel> updateProfile({
+    String? name,
+    String? email,
+    String? phone,
+  });
 }
 
-/// Error code of a wrong verification code.
-const String profileInvalidOtp = 'invalid_otp';
+/// `/v1/mobile/profile`.
+class ApiProfileRemoteDataSource implements ProfileRemoteDataSource {
+  const ApiProfileRemoteDataSource(this._client);
 
-/// Offline fake backend: the right code is [validOtp].
-class MockProfileRemoteDataSource implements ProfileRemoteDataSource {
-  const MockProfileRemoteDataSource({
-    this.latency = const Duration(milliseconds: 600),
-  });
+  final ApiClient _client;
 
-  static const String validOtp = '5991';
+  static const String _path = '/v1/mobile/profile';
 
-  final Duration latency;
-
-  Future<void> _wait() async {
-    if (latency > Duration.zero) await Future<void>.delayed(latency);
-  }
+  AuthUserModel _user(Object? response) =>
+      AuthUserModel.fromJson(JsonReader.map(JsonReader.map(response)['data']));
 
   @override
-  Future<void> requestPhoneChange(String e164) => _wait();
+  Future<AuthUserModel> fetchProfile() async => _user(await _client.get(_path));
 
   @override
-  Future<void> confirmPhoneChange(String e164, String code) async {
-    await _wait();
-    if (code != validOtp) {
-      throw const ServerException(profileInvalidOtp, statusCode: 400);
-    }
-  }
+  Future<AuthUserModel> updateProfile({
+    String? name,
+    String? email,
+    String? phone,
+  }) async => _user(
+    await _client.post(
+      _path,
+      data: {'name': ?name, 'email': ?email, 'phone_number': ?phone},
+    ),
+  );
 }

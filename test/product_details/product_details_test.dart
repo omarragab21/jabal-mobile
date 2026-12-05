@@ -1,13 +1,14 @@
+import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/core/error/failures.dart';
 import 'package:dr_jabel/core/platform/clipboard_writer.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/widgets/count_badge.dart';
-import 'package:dr_jabel/features/cart/data/repositories/mock_cart_repository.dart';
+import '../fakes/mock_cart_repository.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/add_to_cart.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/update_cart_item.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/watch_cart_count.dart';
-import 'package:dr_jabel/features/product_details/data/datasources/mock_product_details_remote_data_source.dart';
+import '../fakes/mock_product_details_remote_data_source.dart';
 import 'package:dr_jabel/features/product_details/data/repositories/product_details_repository_impl.dart';
 import 'package:dr_jabel/core/sharing/share_link.dart';
 import 'package:dr_jabel/core/sharing/share_target.dart';
@@ -20,12 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
 
-const _session = {
-  StorageKeys.onboardingSeen: true,
-  StorageKeys.authToken: 'mock-token-1',
-  StorageKeys.authUser:
-      '{"id":"1","name":"Ahmad Ali","phone":"+962791234567","email":null}',
-};
+const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 
 class _FakeClipboard implements ClipboardWriter {
   final List<String> copied = [];
@@ -273,7 +269,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(ProductDetailsPage),
-          matching: find.text('6.50 د.أ'),
+          matching: find.text('6.50 ر.س'),
         ),
         findsNWidgets(2),
       );
@@ -281,7 +277,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
-      expect(find.text('13.00 د.أ'), findsOneWidget, reason: 'total of two');
+      expect(find.text('13.00 ر.س'), findsOneWidget, reason: 'total of two');
 
       await tester.tap(find.text('أضف للسلة'));
       await tester.pump();

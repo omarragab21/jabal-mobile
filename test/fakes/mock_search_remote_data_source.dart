@@ -1,7 +1,7 @@
-import '../../../home/data/datasources/mock_home_payloads.dart';
-import '../../domain/services/search_text.dart';
+import 'mock_home_payloads.dart';
+import 'package:dr_jabel/features/search/domain/services/search_text.dart';
 import 'mock_search_payloads.dart';
-import 'search_remote_data_source.dart';
+import 'package:dr_jabel/features/search/data/datasources/search_remote_data_source.dart';
 
 /// Demo backend: the curated phrases plus the shop's product and category
 /// names, filtered and ordered by how well they match, after a short fake

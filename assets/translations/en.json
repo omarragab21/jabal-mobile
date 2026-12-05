@@ -34,7 +34,6 @@
     "login": {
       "title": "Log in",
       "button": "Log in",
-      "forgot_password": "Forgot password?",
       "no_account": "Don't have an account?",
       "create_account": "Create account"
     },
@@ -44,7 +43,8 @@
       "email": "Email",
       "send_code": "Send verification code",
       "have_account": "Already have an account?",
-      "sign_in": "Log in"
+      "sign_in": "Log in",
+      "submit": "Create account"
     },
     "otp": {
       "title": "Verification code",
@@ -60,15 +60,17 @@
       "empty": "No results"
     },
     "errors": {
-      "invalid_credentials": "Wrong phone number or password",
+      "invalid_credentials": "Wrong email or password",
       "user_not_found": "No account with this number",
       "phone_taken": "This number is already registered",
       "network": "Check your internet connection",
-      "unknown": "Something went wrong, please try again"
+      "unknown": "Something went wrong, please try again",
+      "email_taken": "This email is already registered",
+      "session_expired": "Your session ended. Please sign in again"
     },
     "blocked": {
       "title": "Can't complete login",
-      "message": "Login isn't available for this number right now.",
+      "message": "Login isn't available for this account right now.",
       "contact_support": "Contact support"
     }
   },
@@ -174,7 +176,7 @@
     "add_favorite": "Add to favourites",
     "remove_favorite": "Remove from favourites",
     "see_all": "See all",
-    "currency": "JOD",
+    "currency": "SAR",
     "error": "Could not load the home page",
     "retry": "Try again",
     "search_error": "Search failed, please try again",
@@ -261,7 +263,8 @@
     "send_code": "Send code",
     "code_sent": "A 4-digit code was sent to {phone}",
     "phone_same": "This is already your mobile number",
-    "save_failed": "Could not save your changes, try again"
+    "save_failed": "Could not save your changes, try again",
+    "member_since": "Member since"
   },
   "cards": {
     "title": "Payment cards",
@@ -333,12 +336,10 @@
     "tab_previous": "Previous orders",
     "items_count": "{count} items",
     "quantity": "Quantity: {count}",
-    "currency": "JOD",
+    "currency": "SAR",
     "details_title": "Order details",
     "help": "Help",
     "products": "Products",
-    "view_invoice": "View invoice",
-    "invoice_title": "Tax invoice",
     "status": {
       "pending_approval": "Under review",
       "in_preparation": "Preparing",
@@ -351,22 +352,12 @@
       "in_preparation": "We are preparing your order",
       "on_the_way": "The courier is on the way to you",
       "delivered": "Your order has arrived, we wish you happy moments!",
-      "cancelled_by_customer": "Your order was cancelled at your request",
-      "cancelled_by_store": "The order was cancelled by the store"
-    },
-    "delivery": {
-      "title": "Delivery details",
-      "searching": "Looking for a courier",
-      "searching_hint": "A courier is assigned as preparation nears its end",
-      "courier": "Delivery courier",
-      "expected_arrival": "Expected arrival",
-      "minutes": "{count} minutes",
-      "share_code": "Share this code with the courier when receiving the gift"
+      "cancelled": "This order was cancelled"
     },
     "recipient": {
-      "title": "Recipient information",
-      "gift_recipient": "Gift recipient",
-      "address": "Address"
+      "title": "Delivery details",
+      "address": "Address",
+      "notes": "Notes"
     },
     "payment": {
       "title": "Payment summary",
@@ -377,29 +368,17 @@
       "subtotal": "Subtotal",
       "delivery_fee": "Delivery fee",
       "discounts": "Discounts",
-      "total": "Total amount"
+      "total": "Total amount",
+      "tax": "Tax"
     },
     "timeline": {
       "title": "Order progress",
       "received": "Order received",
       "awaiting_store": "Waiting for store approval",
-      "accepted": "Order accepted",
       "preparing": "Preparing the order",
       "handed_to_courier": "Handed to the delivery courier",
       "delivered": "Delivered",
       "cancelled": "Order cancelled"
-    },
-    "cancel": {
-      "action": "Cancel order",
-      "title": "Are you sure you want to cancel the order?",
-      "message": "If you cancel the order now, the amount is refunded to your wallet as long as the store has not started preparing the gift.",
-      "remaining": "Time left to cancel: {time}",
-      "keep": "Keep order",
-      "confirm": "Cancel order"
-    },
-    "toast": {
-      "cancelled_refunded": "Order cancelled and the amount refunded to your wallet",
-      "cancel_failed": "Could not cancel the order, try again"
     },
     "empty_current": {
       "title": "No orders yet",
@@ -456,22 +435,16 @@
     "promo_applied": "🎉 Discount code applied",
     "promo_invalid": "This discount code is not valid",
     "payment_method": "Payment method",
-    "use_wallet": "Use wallet balance",
-    "wallet_balance": "Available balance: {amount}",
-    "cash": "Cash",
-    "apple_pay": "Apple Pay",
-    "add_card": "Add a card",
-    "card_added": "Card added successfully",
+    "cash": "Cash on delivery",
     "payment_summary": "Payment summary",
     "subtotal": "Subtotal",
     "savings": "You save",
     "discounts": "Discounts",
     "delivery_fee": "Delivery fee",
-    "from_wallet": "From wallet",
     "total": "Total amount",
     "savings_info": "Everything you saved thanks to the discounts on the products.",
     "discounts_info": "Discounts are applied automatically according to the available offers",
-    "delivery_fee_info": "The delivery fee depends on the distance and courier availability",
+    "delivery_fee_info": "The delivery fee is set by the store, and is free above its threshold",
     "got_it": "Got it",
     "confirm_order": "Confirm order",
     "terms_prefix": "By continuing you agree to the",
@@ -483,10 +456,7 @@
     "back_home": "Back to home",
     "order_failed": "Could not complete the order, try again",
     "load_failed": "Could not load the checkout",
-    "gateway_title": "Payment gateway page",
-    "gateway_demo_note": "Demo: replaced by the real gateway page once payments are connected",
-    "gateway_complete": "Complete payment",
-    "gateway_cancel": "Cancel"
+    "tax": "Tax"
   },
   "search": {
     "hint": "Search for a product ...",

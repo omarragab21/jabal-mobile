@@ -1,4 +1,5 @@
 import '../../../../core/utils/json_reader.dart';
+import '../../../../core/utils/media_url.dart';
 import '../../domain/entities/product_details.dart';
 
 /// Parses the API's product JSON into the domain [ProductDetails].
@@ -22,10 +23,14 @@ abstract final class ProductDetailsModel {
       categoryName: JsonReader.translated(category, 'name', languageCode),
       price: price < 0 ? 0 : price,
       finalPrice: paid < 0 || paid > price ? price : paid,
-      description: JsonReader.translated(json, 'description', languageCode),
+      description: JsonReader.translated(
+        json,
+        'product_description',
+        languageCode,
+      ),
       images: [
         for (final image in JsonReader.mapList(json['images']))
-          ?JsonReader.stringOrNull(image['image_url']),
+          ?mediaUrl(JsonReader.stringOrNull(image['image_url'])),
       ],
       viewersNow: JsonReader.integer(json['viewers_now']),
       stock: JsonReader.integer(json['number']),

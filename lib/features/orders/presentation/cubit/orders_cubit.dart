@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -42,41 +44,54 @@ class OrdersState extends Equatable {
 
 /// View model of "my orders": both lists and the selected tab.
 class OrdersCubit extends Cubit<OrdersState> {
-  OrdersCubit({
-    required GetCurrentOrders getCurrentOrders,
-    required GetPreviousOrders getPreviousOrders,
-  }) : _getCurrent = getCurrentOrders,
-       _getPrevious = getPreviousOrders,
-       super(const OrdersState());
+  OrdersCubit({required GetOrders getOrders, Stream<void>? changes})
+    : _getOrders = getOrders,
+      super(const OrdersState()) {
+    _changes = changes?.listen((_) => load(silent: true));
+  }
 
-  final GetCurrentOrders _getCurrent;
-  final GetPreviousOrders _getPrevious;
+  final GetOrders _getOrders;
+  StreamSubscription<void>? _changes;
 
-  /// Loads both lists. [silent] keeps what is on screen while refreshing
-  /// (coming back from the details page).
+  /// A newer request makes an older, slower one irrelevant.
+  int _request = 0;
+
+  /// Loads both lists. [silent] keeps what is on screen while refreshing.
   Future<void> load({bool silent = false}) async {
+    final request = ++_request;
     if (!silent) emit(state.copyWith(status: OrdersStatus.loading));
-    final results = await Future.wait([_getCurrent(), _getPrevious()]);
-    if (isClosed) return;
-    final current = results[0];
-    final previous = results[1];
-    final failed =
-        current.when(success: (_) => false, failure: (_) => true) ||
-        previous.when(success: (_) => false, failure: (_) => true);
-    if (failed) {
-      emit(state.copyWith(status: OrdersStatus.failed));
-      return;
-    }
-    emit(
-      state.copyWith(
-        status: OrdersStatus.ready,
-        current: current.when(success: (v) => v, failure: (_) => const []),
-        previous: previous.when(success: (v) => v, failure: (_) => const []),
+    final result = await _getOrders();
+    if (isClosed || request != _request) return;
+    result.when(
+      success: (orders) => emit(
+        state.copyWith(
+          status: OrdersStatus.ready,
+          current: [
+            for (final order in orders)
+              if (order.status.isCurrent) order,
+          ],
+          previous: [
+            for (final order in orders)
+              if (!order.status.isCurrent) order,
+          ],
+        ),
       ),
+      failure: (_) {
+        // A quiet refresh that fails keeps the list that is shown.
+        if (!silent || state.status != OrdersStatus.ready) {
+          emit(state.copyWith(status: OrdersStatus.failed));
+        }
+      },
     );
   }
 
   void selectTab(OrdersTab tab) {
     if (tab != state.tab) emit(state.copyWith(tab: tab));
+  }
+
+  @override
+  Future<void> close() {
+    _changes?.cancel();
+    return super.close();
   }
 }

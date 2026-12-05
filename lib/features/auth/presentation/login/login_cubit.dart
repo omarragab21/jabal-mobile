@@ -1,47 +1,30 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/countries/countries.dart';
-import '../../domain/entities/phone_number.dart';
 import '../../domain/usecases/login.dart';
 import '../../domain/validators/auth_validation.dart';
-import '../../domain/validators/digit_normalizer.dart';
+import '../../domain/validators/email_validator.dart';
 import 'login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
-  LoginCubit(this._login, this._validation) : super(LoginState());
+  LoginCubit(this._login, this._validation) : super(const LoginState());
 
   final Login _login;
   final AuthValidation _validation;
 
-  String _phoneText = '';
+  String _email = '';
   String _password = '';
 
   /// Once the user has tried to submit, fields re-validate while typing.
   bool _submitted = false;
 
-  PhoneNumber get _phone => PhoneNumber(
-    isoCode: state.country.isoCode,
-    dialCode: state.country.dialCode,
-    national: DigitNormalizer.toLatin(_phoneText),
-  );
-
-  void countryChanged(Country country) {
-    emit(state.copyWith(country: country, failure: () => null));
-    if (_submitted) {
-      emit(
-        state.copyWith(phoneError: () => _validation.phone.validate(_phone)),
-      );
-    }
-  }
-
-  void phoneChanged(String value) {
-    _phoneText = value;
+  void emailChanged(String value) {
+    _email = value;
     emit(
       state.copyWith(
         status: LoginStatus.idle,
         failure: () => null,
-        phoneError: _submitted
-            ? () => _validation.phone.validate(_phone)
+        emailError: _submitted
+            ? () => _validation.email.validate(_email)
             : () => null,
       ),
     );
@@ -63,24 +46,34 @@ class LoginCubit extends Cubit<LoginState> {
   Future<void> submit() async {
     if (state.isLoading) return;
     _submitted = true;
-    final phoneError = _validation.phone.validate(_phone);
+    final emailError = _validation.email.validate(_email);
     final passwordError = _validation.loginPassword.validate(_password);
-    if (phoneError != null || passwordError != null) {
+    if (emailError != null || passwordError != null) {
       emit(
         state.copyWith(
           status: LoginStatus.idle,
-          phoneError: () => phoneError,
+          emailError: () => emailError,
           passwordError: () => passwordError,
         ),
       );
       return;
     }
 
-    emit(state.copyWith(status: LoginStatus.loading, failure: () => null));
-    final result = await _login(phone: _phone, password: _password);
+    emit(
+      state.copyWith(
+        status: LoginStatus.loading,
+        emailError: () => null,
+        passwordError: () => null,
+        failure: () => null,
+      ),
+    );
+    final result = await _login(
+      email: EmailValidator.normalize(_email),
+      password: _password,
+    );
+    if (isClosed) return;
     result.when(
-      success: (_) =>
-          emit(state.copyWith(status: LoginStatus.success, phone: _phone)),
+      success: (_) => emit(state.copyWith(status: LoginStatus.success)),
       failure: (f) =>
           emit(state.copyWith(status: LoginStatus.failure, failure: () => f)),
     );
