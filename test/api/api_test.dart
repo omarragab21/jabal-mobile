@@ -157,6 +157,19 @@ void main() {
       await ApiProfileRemoteDataSource(client).updateProfile(name: 'New');
       expect(client.calls.single.data, {'name': 'New'});
     });
+
+    test('the birth date goes as YYYY-MM-DD and is read back', () async {
+      final client = FakeApiClient(
+        (_) => {
+          'data': {..._user, 'birth_date': '1990-05-07T00:00:00.000000Z'},
+        },
+      );
+      final user = await ApiProfileRemoteDataSource(
+        client,
+      ).updateProfile(birthDate: DateTime(1990, 5, 7, 23, 59));
+      expect(client.calls.single.data, {'birth_date': '1990-05-07'});
+      expect(user.birthDate, DateTime(1990, 5, 7));
+    });
   });
 
   group('cart', () {
@@ -246,7 +259,7 @@ void main() {
           'data': {
             'default_shipping_cost': '15',
             'free_delivery_threshold': '100',
-            'tax_rate': '0.15',
+            'tax_rate': '15',
           },
         },
       );
@@ -309,6 +322,19 @@ void main() {
   });
 
   group('orders', () {
+    test('a line shows the version bought and its note', () {
+      final json = orderJson();
+      final line = (json['items'] as List).first as Map<String, dynamic>;
+      line['variant_details'] = [
+        {'attribute_name': 'Size', 'option_name': '500 ml'},
+        {'attribute_name': 'Colour', 'option_name': 'black'},
+      ];
+      line['description'] = 'gift wrap';
+      final item = OrderModel.fromJson(json, 'en').items.first;
+      expect(item.optionsLabel, '500 ml · black');
+      expect(item.note, 'gift wrap');
+    });
+
     test('reads the server order, translated, with local dates', () {
       final order = OrderModel.fromJson(orderJson(), 'en');
       expect(order.items.single.name, 'Jabel Vitamin C');
@@ -318,15 +344,60 @@ void main() {
       );
       expect(order.createdAt, DateTime.utc(2026, 12, 4, 9, 15).toLocal());
       expect(order.createdAt.isUtc, isFalse);
-      expect(order.status, OrderStatus.pendingApproval);
+      expect(order.status, OrderStatus.pending);
       expect(order.payment.method, PaymentMethod.cash);
       expect(order.timeline.first.time, order.createdAt);
       expect(order.timeline.last.time, isNull);
+      expect(order.timeline.first.state, TimelineStepState.active);
     });
 
-    test('a cancelled order ends its journey there', () {
+    test('a cancelled order falls back on the first step', () {
       final order = OrderModel.fromJson(orderJson(status: 'cancelled'), 'ar');
-      expect(order.timeline.last.kind, TimelineStepKind.cancelled);
+      expect(order.status, OrderStatus.cancelled);
+      expect(order.timeline, hasLength(6));
+      expect(order.timeline.first.state, TimelineStepState.active);
+      expect(order.timeline.last.state, TimelineStepState.pending);
+    });
+
+    test('every server status maps like the website', () {
+      const expected = {
+        'pending': (OrderStatus.pending, 1),
+        'paid_confirmed': (OrderStatus.confirmed, 2),
+        'processing': (OrderStatus.processing, 3),
+        'shipped': (OrderStatus.shipped, 4),
+        'in_transit': (OrderStatus.inTransit, 5),
+        'in_delivery': (OrderStatus.shipping, 5),
+        'delivered': (OrderStatus.completed, 6),
+        'returned': (OrderStatus.returned, 0),
+        'something_new': (OrderStatus.pending, 1),
+      };
+      expected.forEach((raw, want) {
+        final status = OrderStatus.parse(raw);
+        expect((status, status.rank), want, reason: raw);
+      });
+    });
+
+    test(
+      'tracking marks passed steps completed and the current one active',
+      () {
+        final order = OrderModel.fromJson(orderJson(status: 'shipped'), 'ar');
+        expect(
+          [for (final s in order.timeline) s.state],
+          [
+            TimelineStepState.completed,
+            TimelineStepState.completed,
+            TimelineStepState.completed,
+            TimelineStepState.active,
+            TimelineStepState.pending,
+            TimelineStepState.pending,
+          ],
+        );
+      },
+    );
+
+    test('a delivered order ends completed, not active', () {
+      final order = OrderModel.fromJson(orderJson(status: 'delivered'), 'ar');
+      expect(order.timeline.last.state, TimelineStepState.completed);
     });
   });
 

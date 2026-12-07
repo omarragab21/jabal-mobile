@@ -3,8 +3,6 @@ import 'package:flutter/widget_previews.dart';
 
 import '../../../../../core/widgets/previews/preview_wrapper.dart';
 import '../../../domain/entities/address.dart';
-import '../../../domain/entities/address_type.dart';
-import '../../../domain/entities/geo_point.dart';
 import '../../../domain/entities/place_info.dart';
 import '../../../domain/entities/place_suggestion.dart';
 import '../../cubit/map_picker_state.dart';
@@ -21,34 +19,28 @@ import '../suggestion_list.dart';
 const _addresses = [
   Address(
     id: '1',
-    title: 'My Home',
-    details: '32, سهيل بن عمرو, طبربور',
-    point: GeoPoint(31.9863, 35.9814),
-    type: AddressType.apartment,
-    phone: '079XXXXXXX',
+    name: 'أوس أحمد',
+    details: 'شارع سهيل بن عمرو، عمارة 32، شقة 4',
+    city: 'عمّان',
+    area: 'طبربور',
+    phone: '+962791234567',
+    isDefault: true,
   ),
   Address(
     id: '2',
-    title: 'فيلا أوس',
-    details: '5, شارع الحرانة, طبربور',
-    point: GeoPoint(31.984, 35.975),
-    type: AddressType.house,
-    phone: '079XXXXXXX',
+    name: 'Aws Ahmad',
+    details: 'Al-Harana St., building 5',
+    city: 'عمّان',
+    area: 'عبدون',
+    phone: '+962791234567',
   ),
   Address(
     id: '3',
-    title: 'المكتب',
-    details: '3, مجمع البواب, جبل الحسين',
-    point: GeoPoint(31.9632, 35.9189),
-    type: AddressType.office,
-    phone: '079XXXXXXX',
-  ),
-  Address(
-    id: '4',
-    title: 'الجامعة',
-    details: 'جامعة الزيتونة',
-    point: GeoPoint(31.8335, 35.8456),
-    phone: '079XXXXXXX',
+    name: 'المكتب',
+    details: 'مجمع البواب، الطابق الثالث',
+    city: 'إربد',
+    area: 'الحصن',
+    phone: '+962791234567',
   ),
 ];
 

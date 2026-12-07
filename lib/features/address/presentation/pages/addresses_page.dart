@@ -12,7 +12,7 @@ import '../../domain/entities/address.dart';
 import '../cubit/delivery_location_cubit.dart';
 import '../cubit/delivery_location_state.dart';
 import '../widgets/address_list_sheet.dart';
-import '../widgets/address_type_icon.dart';
+import '../widgets/address_icon.dart';
 
 /// "عناوين التوصيل": every saved address; tap one to edit it.
 class AddressesPage extends StatelessWidget {
@@ -85,10 +85,15 @@ class _AddressRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppMenuRow(
-    label: address.title,
+    label: address.name,
     subtitle: AddressListSheet.subtitleOf(address),
-    badge: selected ? 'address.current'.tr(context: context) : null,
-    leading: AddressTypeIcon(address.type),
+    // The website marks the default address; the app also the one in use.
+    badge: address.isDefault
+        ? 'address.default'.tr(context: context)
+        : selected
+        ? 'address.current'.tr(context: context)
+        : null,
+    leading: const AddressIcon(),
     onTap: onTap,
   );
 }

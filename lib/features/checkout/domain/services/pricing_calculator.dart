@@ -24,6 +24,7 @@ abstract final class PricingCalculator {
       promoDiscount: discount,
       deliveryFee: delivery,
       tax: tax,
+      taxRate: options.taxRate,
       total: _cents(subtotal - discount + tax + delivery),
     );
   }

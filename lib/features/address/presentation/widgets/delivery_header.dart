@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../domain/entities/jordan_places.dart';
 import '../cubit/delivery_location_cubit.dart';
 import '../cubit/delivery_location_state.dart';
 import 'delivery_address_bar.dart';
@@ -50,7 +51,8 @@ class _DeliveryHeaderState extends State<DeliveryHeader> {
         final place = selection == null
             ? null
             : selection.isSaved
-            ? selection.label
+            // A saved address's city, in the app's language.
+            ? JordanPlaces.label(selection.label, context.locale.languageCode)
             : _t('unsaved_location');
         return OverlayPortal(
           controller: _portal,

@@ -13,15 +13,20 @@ class DeliveryLocation extends Equatable {
     this.addressId,
   });
 
+  /// The header reads like the website's: "التوصيل إلى: عمّان" over
+  /// "عمّان، عبدون - شارع ...".
   DeliveryLocation.saved(Address address)
-    : point = address.point,
-      label = address.title,
-      details = address.details,
+    : point = null,
+      label = address.city.isNotEmpty ? address.city : address.name,
+      details = [
+        address.cityLine,
+        address.details,
+      ].where((part) => part.isNotEmpty).join(' - '),
       addressId = address.id;
 
   final GeoPoint? point;
 
-  /// Short text for the header: the address title, or the street for an
+  /// Short text for the header: the address's city, or the street for an
   /// unsaved point.
   final String label;
   final String details;

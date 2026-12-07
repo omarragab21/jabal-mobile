@@ -215,6 +215,7 @@ AppRouter buildAppRouter(
         ordersRemote ??
         ApiOrdersRemoteDataSource(client, languageCode: languageCode),
     openSupport: support.openSupport,
+    activeOrdersRefresh: animations ? const Duration(minutes: 1) : null,
   );
   final legal = LegalModule(
     source: legalSource ?? ApiLegalDataSource(client),
@@ -230,6 +231,7 @@ AppRouter buildAppRouter(
   final productDetails = ProductDetailsModule(
     addToCart: cart.addToCart,
     updateCartItem: cart.updateCartItem,
+    replaceCartItem: cart.replaceCartItem,
     watchCartCount: cart.watchCartCount,
     favorites: home.favorites,
     remote: productRemote ?? ApiProductDetailsRemoteDataSource(client),

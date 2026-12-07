@@ -16,10 +16,18 @@ class ProfileRepositoryImpl implements ProfileRepository {
   final AuthLocalDataSource _session;
 
   Future<Result<UserProfile>> _run(
-    Future<AuthUserModel> Function() call,
-  ) async {
+    Future<AuthUserModel> Function() call, {
+    DateTime? sentBirthDate,
+  }) async {
     try {
-      final user = await call();
+      var user = await call();
+      // The server may not keep a birth date yet (it answers without one):
+      // keep the day the customer chose, or the one saved on this device.
+      if (user.birthDate == null) {
+        user = user.withBirthDate(
+          sentBirthDate ?? _session.readSession()?.user.birthDate,
+        );
+      }
       // Nothing to refresh when the session ended while the call was away.
       if (_session.readSession() != null) await _session.saveUser(user);
       return Success(
@@ -30,6 +38,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
           phone: user.phone,
           imageUrl: user.imageUrl,
           createdAt: user.createdAt,
+          birthDate: user.birthDate,
         ),
       );
     } on ServerException catch (e) {
@@ -62,4 +71,13 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<Result<UserProfile>> updatePhone(String e164) =>
       _run(() => _remote.updateProfile(phone: e164));
+
+  @override
+  Future<Result<UserProfile>> updateBirthDate(DateTime day) {
+    final date = DateTime(day.year, day.month, day.day);
+    return _run(
+      () => _remote.updateProfile(birthDate: date),
+      sentBirthDate: date,
+    );
+  }
 }

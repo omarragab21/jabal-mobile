@@ -17,12 +17,16 @@ class CartItemTile extends StatelessWidget {
     required this.onEdit,
     required this.onIncrement,
     required this.onDecrement,
+    required this.onNote,
   });
 
   final CartItem item;
   final VoidCallback onEdit;
   final VoidCallback? onIncrement;
   final VoidCallback onDecrement;
+
+  /// Write or change the product's note.
+  final VoidCallback onNote;
 
   @override
   Widget build(BuildContext context) {
@@ -94,10 +98,66 @@ class CartItemTile extends StatelessWidget {
                         .tr(context: context),
                 incrementLabel: 'cart.increase'.tr(context: context),
               ),
+              SizedBox(height: 8.h),
+              _Note(
+                key: ValueKey('cart-note-${product.id}'),
+                note: item.note,
+                onTap: onNote,
+              ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "Add a note", or the note itself; tapping either opens it for writing.
+class _Note extends StatelessWidget {
+  const _Note({super.key, required this.note, required this.onTap});
+
+  final String note;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = note.isEmpty;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4.r),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 6.h),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              empty ? Icons.note_add_outlined : Icons.sticky_note_2_outlined,
+              size: 18.r,
+              color: empty ? AppColors.primary : AppColors.textSecondary,
+            ),
+            SizedBox(width: 6.w),
+            Expanded(
+              child: Text(
+                empty ? 'cart.add_note'.tr(context: context) : note,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.textSmRegular.copyWith(
+                  color: empty ? AppColors.primary : AppColors.textLabel,
+                ),
+              ),
+            ),
+            if (!empty) ...[
+              SizedBox(width: 6.w),
+              Text(
+                'cart.edit_note'.tr(context: context),
+                style: AppTextStyles.textSmBold.copyWith(
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

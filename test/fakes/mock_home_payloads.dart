@@ -4,46 +4,30 @@
 
 const String _storage = 'https://backend-jabal.be-kite.com/public/storage';
 
-/// `GET /v1/mobile/settings` -> `data.news_bar_items`
-const List<Map<String, dynamic>> mockNewsBarItems = [
+/// `GET /v1/mobile/blogs` -> `data`
+const List<Map<String, dynamic>> mockBlogPosts = [
   {
-    'id': 'news-1',
-    'text_ar': 'صيدليات الجبل.. النصيحة بجبل، صحتكم أولويتنا دائماً.',
-    'text_en':
-        'Al-Jabal Pharmacies: advice you can lean on, your health always comes first.',
-    'is_active': true,
+    'id': 'post-1',
+    'slug': 'vitamin-d',
+    'status': 'published',
+    'published_at': '2026-12-02',
+    'title_ar': 'دليلك الكامل لفيتامين د',
+    'title_en': 'Your Complete Guide to Vitamin D',
   },
   {
-    'id': 'news-2',
-    'text_ar': 'اكتشفوا مجموعة واسعة من منتجات العناية بالبشرة والشعر.',
-    'text_en': 'Discover a wide range of skin and hair care products.',
-    'is_active': true,
+    'id': 'post-2',
+    'slug': 'winter-skin-care',
+    'status': 'published',
+    'published_at': '2026-11-20',
+    'title_ar': 'كيف تعتني ببشرتك في الشتاء',
+    'title_en': 'Winter skin care',
   },
   {
-    'id': 'news-3',
-    'text_ar': 'توصيل سريع لجميع المحافظات خلال ساعات من تأكيد طلبكم.',
-    'text_en':
-        'Fast delivery to all governorates within hours of confirming your order.',
-    'is_active': true,
-  },
-  {
-    'id': 'news-4',
-    'text_ar': 'جميع منتجاتنا أصلية ومرخصة من الجهات الصحية المختصة.',
-    'text_en':
-        'All our products are genuine and licensed by the relevant health authorities.',
-    'is_active': true,
-  },
-  {
-    'id': 'news-5',
-    'text_ar': 'عروض أسبوعية على مستحضرات العناية بالأم والطفل.',
-    'text_en': 'Weekly offers on mother and baby care products.',
-    'is_active': true,
-  },
-  {
-    'id': 'news-6',
-    'text_ar': 'خبر متوقف لا يظهر في الشريط.',
-    'text_en': 'A switched-off item that never shows.',
-    'is_active': false,
+    'id': 'post-3',
+    'slug': 'draft',
+    'status': 'draft',
+    'title_ar': 'مسودة لا تظهر',
+    'title_en': 'A draft that never shows',
   },
 ];
 

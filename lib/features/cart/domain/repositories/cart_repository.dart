@@ -19,6 +19,9 @@ abstract interface class CartRepository {
   /// product when it is not there yet).
   Future<void> setItemQuantity(int productId, int quantity);
 
+  /// Writes the note of a product already in the cart; an empty one removes it.
+  Future<void> setItemNote(int productId, String note);
+
   /// Takes a product out of the cart.
   Future<void> removeItem(int productId);
 

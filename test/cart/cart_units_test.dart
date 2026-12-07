@@ -18,6 +18,7 @@ CartCubit _cubit(MockCartRepository repository) => CartCubit(
   getCart: const GetCart(MockCartCatalogue(latency: Duration.zero)),
   updateItem: UpdateCartItem(repository),
   removeItem: RemoveFromCart(repository),
+  setNote: SetCartItemNote(repository),
 );
 
 Cart _cartOf(Result<Cart> result) =>
@@ -188,6 +189,7 @@ void main() {
         getCart: GetCart(_FlakyCatalogue(() => healthy)),
         updateItem: UpdateCartItem(repository),
         removeItem: RemoveFromCart(repository),
+        setNote: SetCartItemNote(repository),
       )..start('ar');
       await pumpEventQueue();
       expect(cubit.state.status, CartStatus.failed);

@@ -10,6 +10,7 @@ enum OrderDetailsStatus { loading, ready, failed }
 enum OrderSection {
   products,
   recipient,
+  summary,
   payment,
   timeline;
 

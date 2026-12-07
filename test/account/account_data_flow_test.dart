@@ -1,6 +1,7 @@
 import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/widgets/app_page_header.dart';
+import 'package:dr_jabel/core/widgets/app_switch.dart';
 import 'package:dr_jabel/features/address/presentation/pages/address_details_page.dart';
 import 'package:dr_jabel/features/address/presentation/pages/addresses_page.dart';
 import 'package:dr_jabel/features/address/presentation/pages/map_picker_page.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/address_form.dart';
 import '../helpers/test_app.dart';
 
 const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
@@ -32,8 +34,6 @@ Future<void> _tapRow(WidgetTester tester, String key) async {
   await tester.tap(row);
   await tester.pumpAndSettle();
 }
-
-Finder _fields() => find.byType(TextField);
 
 Finder _title(String text) =>
     find.descendant(of: find.byType(AppPageHeader), matching: find.text(text));
@@ -154,107 +154,158 @@ void main() {
       await _tapRow(tester, 'menu-addresses');
     }
 
-    /// From the empty list: add one through the map and the form.
-    Future<void> addAddress(WidgetTester tester, {String? name}) async {
+    /// From the list: add one through the website's form.
+    Future<void> addAddress(
+      WidgetTester tester, {
+      required String name,
+      bool makeDefault = false,
+    }) async {
       await _button(tester, 'إضافة عنوان جديد');
-      expect(find.byType(MapPickerPage), findsOneWidget);
-      await _button(tester, 'تأكيد الموقع');
+      expect(find.byType(MapPickerPage), findsNothing);
       expect(find.byType(AddressDetailsPage), findsOneWidget);
-      if (name != null) await tester.enterText(_fields().at(0), name);
-      await tester.enterText(_fields().at(1), '12');
-      await tester.enterText(_fields().at(2), '0791234567');
-      await tester.pumpAndSettle();
+      await fillAddressForm(
+        tester,
+        name: name,
+        phone: '0791234567',
+        city: 'عمّان',
+        area: 'عبدون',
+        details: 'شارع الأمير هاشم، عمارة 12',
+        notes: 'يرجى الاتصال قبل الوصول',
+      );
+      if (makeDefault) {
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('address-default')),
+        );
+        await tester.tap(find.byKey(const ValueKey('address-default')));
+        await tester.pumpAndSettle();
+      }
       await _button(tester, 'حفظ العنوان');
     }
 
-    testWidgets('empty, then add through the map and the details form', (
-      tester,
-    ) async {
-      await pumpApp(tester, _session);
+    testWidgets('empty, then add through the website form', (tester) async {
+      final server = FakeAddressRemote();
+      await pumpApp(tester, _session, addresses: server);
       await openAddresses(tester, 'حسابي');
       expect(find.byType(AddressesPage), findsOneWidget);
       expect(_title('عناوين التوصيل'), findsOneWidget);
       expect(find.textContaining('لا توجد عناوين محفوظة'), findsOneWidget);
 
-      await addAddress(tester, name: 'بيتي');
-      // back on the list (the form and the map are closed)
+      await _button(tester, 'إضافة عنوان جديد');
+      expect(_title('إضافة عنوان جديد'), findsOneWidget);
+      // the first address starts as the default
+      expect(
+        tester
+            .widget<AppSwitch>(
+              find.descendant(
+                of: find.byKey(const ValueKey('address-default')),
+                matching: find.byType(AppSwitch),
+              ),
+            )
+            .value,
+        isTrue,
+      );
+      await _back(tester);
+
+      await addAddress(tester, name: 'أوس أحمد');
+      // back on the list (the form is closed)
       expect(find.byType(AddressesPage), findsOneWidget);
-      expect(find.byType(MapPickerPage), findsNothing);
-      expect(find.text('بيتي'), findsOneWidget);
-      expect(find.textContaining('العبدلي، عمّان'), findsOneWidget);
-      expect(find.textContaining('+962791234567'), findsOneWidget);
-      expect(find.text('الحالي'), findsOneWidget); // it is where orders go
+      expect(find.byType(AddressDetailsPage), findsNothing);
+      expect(find.text('أوس أحمد'), findsOneWidget);
+      expect(
+        find.text('عمّان، عبدون - شارع الأمير هاشم، عمارة 12'),
+        findsOneWidget,
+      );
+      expect(find.text('العنوان الافتراضي'), findsOneWidget);
+      expect(server.records.single['notes'], 'يرجى الاتصال قبل الوصول');
+      expect(server.records.single['is_default'], isTrue);
+      // nothing about the address is kept on the device any more
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(StorageKeys.addresses), contains('"unit":"12"'));
+      expect(prefs.getString(StorageKeys.addresses), isNull);
     });
 
-    testWidgets('the form: type changes the fields and the default name', (
+    testWidgets('a second default address takes the mark and the header', (
       tester,
     ) async {
-      await pumpApp(tester, _session);
+      final server = FakeAddressRemote();
+      await pumpApp(tester, _session, addresses: server);
       await openAddresses(tester, 'حسابي');
-      await _button(tester, 'إضافة عنوان جديد');
-      await _button(tester, 'تأكيد الموقع');
+      await addAddress(tester, name: 'أوس أحمد');
+      await addAddress(tester, name: 'المكتب', makeDefault: true);
+      expect(find.byType(AddressesPage), findsOneWidget);
+      expect(find.text('العنوان الافتراضي'), findsOneWidget);
       expect(
-        tester.widget<TextField>(_fields().at(0)).controller?.text,
-        'البيت',
+        server.records.where((r) => r['is_default'] == true).single['name'],
+        'المكتب',
       );
-      expect(find.text('رقم البيت'), findsWidgets);
-      expect(find.text('الطابق'), findsNothing);
-
-      await tester.tap(find.text('شقة'));
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<TextField>(_fields().at(0)).controller?.text,
-        'الشقة',
+      final rows = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('address-'),
       );
-      expect(find.text('اسم المبنى'), findsWidgets);
-      expect(find.text('الطابق'), findsWidgets);
-      expect(find.text('رقم الشقة'), findsWidgets);
-
-      await tester.tap(find.text('أخرى'));
-      await tester.pumpAndSettle();
-      expect(find.text('وصف المكان'), findsWidgets);
-      expect(find.text('الطابق'), findsNothing);
-
-      // required fields are told on the first try
-      await _button(tester, 'حفظ العنوان');
-      expect(find.text('هذا الحقل مطلوب'), findsOneWidget);
-      expect(find.text('رقم الجوال مطلوب'), findsOneWidget);
-      expect(find.byType(AddressDetailsPage), findsOneWidget);
+      expect(rows, findsNWidgets(2));
     });
 
     testWidgets('edit an address: prefilled, saved, and the header follows', (
       tester,
     ) async {
-      await pumpApp(tester, _session);
+      final server = FakeAddressRemote();
+      await pumpApp(tester, _session, addresses: server);
       await openAddresses(tester, 'حسابي');
-      await addAddress(tester, name: 'بيتي');
+      await addAddress(tester, name: 'أوس أحمد');
 
       await tester.tap(_row('address-${_firstAddressId(tester)}'));
       await tester.pumpAndSettle();
       expect(find.byType(AddressDetailsPage), findsOneWidget);
+      expect(_title('تعديل العنوان'), findsOneWidget);
       expect(
-        tester.widget<TextField>(_fields().at(0)).controller?.text,
-        'بيتي',
+        addressFieldText(tester, addressField('address-name')),
+        'أوس أحمد',
       );
-      expect(tester.widget<TextField>(_fields().at(1)).controller?.text, '12');
+      expect(addressFieldText(tester, addressPhoneField()), '791234567');
+      expect(find.text('عمّان'), findsOneWidget);
+      expect(find.text('عبدون'), findsOneWidget);
       expect(
-        tester.widget<TextField>(_fields().at(2)).controller?.text,
-        '791234567',
+        addressFieldText(tester, addressField('address-details')),
+        'شارع الأمير هاشم، عمارة 12',
       );
-      await tester.enterText(_fields().at(0), 'بيت جدي');
+      expect(
+        addressFieldText(tester, addressField('address-notes')),
+        'يرجى الاتصال قبل الوصول',
+      );
+
+      // another city clears the area until one is picked
+      await pickPlace(tester, 'address-city', 'إربد');
+      expect(find.text('عبدون'), findsNothing);
+      await _button(tester, 'حفظ العنوان');
+      expect(find.text('اختر المنطقة'), findsNWidgets(2)); // hint + error
+      await fillAddressForm(
+        tester,
+        name: 'أوس',
+        area: 'الحصن',
+        details: 'مجمع البواب',
+        notes: '',
+      );
       await _button(tester, 'حفظ العنوان');
       expect(find.byType(AddressesPage), findsOneWidget);
-      expect(find.text('بيت جدي'), findsOneWidget);
-      expect(find.text('بيتي'), findsNothing);
+      expect(find.text('أوس'), findsOneWidget);
+      expect(find.text('إربد، الحصن - مجمع البواب'), findsOneWidget);
+      expect(server.records.single, {
+        'id': 1,
+        'name': 'أوس',
+        'phone_number': '+962791234567',
+        'city': 'إربد، الحصن',
+        'area': 'الحصن',
+        'address': 'مجمع البواب',
+        'notes': null,
+        'is_default': true,
+      });
 
-      // the home header shows the new name
+      // the home header follows the new city
       await _back(tester);
       await tester.tap(find.text('الرئيسية').last);
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('بيت جدي', findRichText: true),
+        find.textContaining('التوصيل إلى إربد', findRichText: true),
         findsOneWidget,
       );
     });
@@ -262,9 +313,10 @@ void main() {
     testWidgets('delete asks first and clears the delivery place', (
       tester,
     ) async {
-      await pumpApp(tester, _session);
+      final server = FakeAddressRemote();
+      await pumpApp(tester, _session, addresses: server);
       await openAddresses(tester, 'حسابي');
-      await addAddress(tester, name: 'بيتي');
+      await addAddress(tester, name: 'أوس أحمد');
       await tester.tap(_row('address-${_firstAddressId(tester)}'));
       await tester.pumpAndSettle();
       await _button(tester, 'حذف العنوان');
@@ -272,30 +324,38 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'إلغاء'));
       await tester.pumpAndSettle();
       expect(find.byType(AddressDetailsPage), findsOneWidget);
+      expect(server.records, hasLength(1));
 
       await _button(tester, 'حذف العنوان');
       await tester.tap(find.widgetWithText(FilledButton, 'نعم، احذف العنوان'));
       await tester.pumpAndSettle();
       expect(find.byType(AddressesPage), findsOneWidget);
-      expect(find.text('بيتي'), findsNothing);
+      expect(find.text('أوس أحمد'), findsNothing);
       expect(find.textContaining('لا توجد عناوين محفوظة'), findsOneWidget);
+      expect(server.records, isEmpty);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(StorageKeys.deliverySelection), isNull);
     });
 
-    testWidgets('English: details form is mirrored', (tester) async {
+    testWidgets('English: the website labels, mirrored', (tester) async {
       await pumpApp(tester, _english);
       await _openAccount(tester, 'Account');
       await _tapRow(tester, 'menu-addresses');
       await _button(tester, 'Add a new address');
-      await _button(tester, 'Confirm location');
-      expect(_title('Address details'), findsOneWidget);
-      expect(
-        tester.widget<TextField>(_fields().at(0)).controller?.text,
-        'My Home',
-      );
-      expect(find.text('House number'), findsWidgets);
-      expect(find.text('Notes for the courier (optional)'), findsOneWidget);
+      expect(_title('Add New Address'), findsOneWidget);
+      for (final label in [
+        'Recipient Name',
+        'Mobile number',
+        'City',
+        'Region',
+        'Detailed address (street, building number, apartment)',
+        'Delivery notes (optional)',
+        'Make this address the default',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      await pickPlace(tester, 'address-city', 'Zarqa');
+      expect(find.text('Zarqa'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

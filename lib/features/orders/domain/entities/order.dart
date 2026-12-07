@@ -11,6 +11,7 @@ class OrderItem extends Equatable {
     required this.price,
     this.originalPrice,
     this.imageUrl,
+    this.optionsLabel,
     this.note,
   });
 
@@ -25,6 +26,9 @@ class OrderItem extends Equatable {
   final double? originalPrice;
   final String? imageUrl;
 
+  /// The version bought (`500 ml · black`).
+  final String? optionsLabel;
+
   /// What the customer wrote for this product (a gift note).
   final String? note;
 
@@ -38,6 +42,7 @@ class OrderItem extends Equatable {
     price,
     originalPrice,
     imageUrl,
+    optionsLabel,
     note,
   ];
 }
@@ -65,18 +70,18 @@ class OrderPayment extends Equatable {
   List<Object?> get props => [method, paid];
 }
 
-/// A step of the order's journey.
+/// A step of the order's journey, the same six as on the website.
 enum TimelineStepKind {
   received,
-  awaitingStore,
-  preparing,
-  handedToCourier,
+  confirmed,
+  processing,
+  shipped,
+  inTransit,
   delivered,
-  cancelled,
 }
 
 /// Where a step is: already passed, the one the order is at now, or ahead.
-enum TimelineStepState { done, current, upcoming }
+enum TimelineStepState { completed, active, pending }
 
 class OrderTimelineStep extends Equatable {
   const OrderTimelineStep({required this.kind, required this.state, this.time});
@@ -108,6 +113,7 @@ class Order extends Equatable {
     required this.timeline,
     this.tax = 0,
     this.notes,
+    this.cancelReason,
   });
 
   final String id;
@@ -129,6 +135,12 @@ class Order extends Equatable {
   final List<OrderTimelineStep> timeline;
   final String? notes;
 
+  /// Why a cancelled order was cancelled; null when none was written.
+  final String? cancelReason;
+
+  /// The first product's picture, for the home card.
+  String? get coverImageUrl => items.isEmpty ? null : items.first.imageUrl;
+
   int get itemsCount => items.fold(0, (sum, item) => sum + item.quantity);
 
   @override
@@ -147,5 +159,6 @@ class Order extends Equatable {
     total,
     timeline,
     notes,
+    cancelReason,
   ];
 }

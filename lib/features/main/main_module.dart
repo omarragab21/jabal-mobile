@@ -87,6 +87,8 @@ class MainModule {
               ),
               onOpenProduct: openProduct,
               onOpenSearch: openSearch,
+              belowBanner: orders.activeOrders(),
+              onRefresh: orders.refresh,
             ),
             categories.page(
               onBack: () => context.read<MainCubit>().select(MainTab.home),

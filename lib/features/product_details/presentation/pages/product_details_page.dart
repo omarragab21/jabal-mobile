@@ -19,6 +19,8 @@ import '../cubit/product_details_cubit.dart';
 import '../widgets/add_to_cart_bar.dart';
 import '../widgets/page_dots.dart';
 import '../widgets/round_icon_button.dart';
+import '../widgets/variant_selector.dart';
+import '../../domain/entities/product_variant.dart';
 import '../widgets/viewers_chip.dart';
 import 'image_preview_page.dart';
 
@@ -95,8 +97,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
       Navigator.of(context).push<void>(
         MaterialPageRoute(
           fullscreenDialog: true,
-          builder: (_) =>
-              ImagePreviewPage(images: product.images, initialIndex: index),
+          builder: (_) => ImagePreviewPage(
+            images: [for (final g in product.gallery) g.url],
+            initialIndex: index,
+          ),
         ),
       );
 
@@ -105,10 +109,32 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
     final cubit = context.read<ProductDetailsCubit>();
     return BlocListener<ProductDetailsCubit, ProductDetailsState>(
       // The pictures the carousel has not shown yet start downloading now,
-      // so a swipe finds them ready.
-      listenWhen: (p, c) => p.product?.id != c.product?.id && c.product != null,
-      listener: (context, state) =>
-          AppImageCacheManager.precache(context, state.product!.images),
+      // so a swipe, or another version, finds them ready.
+      listenWhen: (p, c) =>
+          c.product != null &&
+          (p.status != c.status || p.imageIndex != c.imageIndex),
+      listener: (context, state) {
+        final product = state.product!;
+        // Choosing a version (or the first load) moves the carousel to its
+        // pictures; a swipe already is there.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_pages.hasClients) return;
+          final page = _pages.page?.round() ?? 0;
+          if (page == state.imageIndex) return;
+          if ((page - state.imageIndex).abs() > 1) {
+            _pages.jumpToPage(state.imageIndex);
+          } else {
+            _pages.animateToPage(
+              state.imageIndex,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+            );
+          }
+        });
+        AppImageCacheManager.precache(context, [
+          for (final g in product.gallery) g.url,
+        ]);
+      },
       child: BlocBuilder<ProductDetailsCubit, ProductDetailsState>(
         builder: (context, state) {
           final product = state.product;
@@ -152,6 +178,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                       children: [
                         _Gallery(
                           product: product,
+                          favoriteId: cubit.args.productId,
                           controller: _pages,
                           cartCount: state.cartCount,
                           onPageChanged: cubit.selectImage,
@@ -166,7 +193,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                         ),
                         SizedBox(height: 12.h),
                         PageDots(
-                          count: product.images.length,
+                          count: product.gallery.length,
                           index: state.imageIndex,
                         ),
                         _Info(
@@ -176,6 +203,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                             product.categoryId,
                           ),
                           detailsTitle: _t('details_title'),
+                          onSelectVariant: cubit.selectVariant,
                         ),
                       ],
                     ),
@@ -211,6 +239,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 class _Gallery extends StatelessWidget {
   const _Gallery({
     required this.product,
+    required this.favoriteId,
     required this.controller,
     required this.cartCount,
     required this.onPageChanged,
@@ -224,6 +253,10 @@ class _Gallery extends StatelessWidget {
   });
 
   final ProductDetails product;
+
+  /// The product the page was opened for: the heart stays on it whichever
+  /// version is shown, as the catalogue lists that one.
+  final int favoriteId;
   final PageController controller;
   final int cartCount;
   final ValueChanged<int> onPageChanged;
@@ -238,6 +271,7 @@ class _Gallery extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final gallery = product.gallery;
     return SizedBox(
       height: 456.h,
       child: Stack(
@@ -245,12 +279,12 @@ class _Gallery extends StatelessWidget {
         children: [
           PageView.builder(
             controller: controller,
-            itemCount: product.images.isEmpty ? 1 : product.images.length,
+            itemCount: gallery.isEmpty ? 1 : gallery.length,
             onPageChanged: onPageChanged,
             itemBuilder: (_, i) => GestureDetector(
-              onTap: product.images.isEmpty ? null : onOpenImage,
+              onTap: gallery.isEmpty ? null : onOpenImage,
               child: AppNetworkImage(
-                url: product.images.isEmpty ? null : product.images[i],
+                url: gallery.isEmpty ? null : gallery[i].url,
               ),
             ),
           ),
@@ -276,7 +310,7 @@ class _Gallery extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    _FavoriteAction(product: product),
+                    _FavoriteAction(productId: favoriteId),
                     SizedBox(width: 8.w),
                     RoundIconButton(
                       key: const ValueKey('product-share'),
@@ -328,20 +362,20 @@ class _Gallery extends StatelessWidget {
 }
 
 class _FavoriteAction extends StatelessWidget {
-  const _FavoriteAction({required this.product});
+  const _FavoriteAction({required this.productId});
 
-  final ProductDetails product;
+  final int productId;
 
   @override
   Widget build(BuildContext context) {
     return BlocSelector<FavoritesCubit, Set<int>, bool>(
-      selector: (ids) => ids.contains(product.id),
+      selector: (ids) => ids.contains(productId),
       builder: (context, favorite) => RoundIconButton(
         key: const ValueKey('product-favorite'),
         label: (favorite ? 'home.remove_favorite' : 'home.add_favorite').tr(
           context: context,
         ),
-        onTap: () => context.read<FavoritesCubit>().toggleId(product.id),
+        onTap: () => context.read<FavoritesCubit>().toggleId(productId),
         child: favorite
             ? Icon(Icons.favorite, size: 24.r, color: AppColors.error)
             : SvgPicture.asset(
@@ -354,23 +388,40 @@ class _FavoriteAction extends StatelessWidget {
   }
 }
 
-/// Category link, name, prices and the description.
+/// From this many pieces down the page says how few are left.
+const int _lowStock = 5;
+
+class _Separator extends StatelessWidget {
+  const _Separator();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(vertical: 16.h),
+    child: const Divider(height: 1, color: AppColors.neutral200),
+  );
+}
+
+/// Category link, name, prices, the versions to choose from and the
+/// description.
 class _Info extends StatelessWidget {
   const _Info({
     required this.product,
     required this.onOpenCategory,
     required this.detailsTitle,
+    required this.onSelectVariant,
   });
 
   final ProductDetails product;
   final VoidCallback onOpenCategory;
   final String detailsTitle;
+  final ValueChanged<ProductVariant> onSelectVariant;
 
   @override
   Widget build(BuildContext context) {
     final currency = 'home.currency'.tr(context: context);
     String money(double v) => '${v.toStringAsFixed(2)} $currency';
     final old = product.oldPrice;
+    final choices = product.variantChoices;
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
       child: Column(
@@ -430,10 +481,21 @@ class _Info extends StatelessWidget {
                 ),
             ],
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 16.h),
-            child: const Divider(height: 1, color: AppColors.neutral200),
-          ),
+          if (product.inStock && product.stock <= _lowStock) ...[
+            SizedBox(height: 4.h),
+            Text(
+              'product_details.low_stock'.tr(
+                context: context,
+                namedArgs: {'count': '${product.stock}'},
+              ),
+              style: AppTextStyles.textSmBold.copyWith(color: AppColors.error),
+            ),
+          ],
+          const _Separator(),
+          if (choices.isNotEmpty) ...[
+            VariantSelector(groups: choices, onSelect: onSelectVariant),
+            const _Separator(),
+          ],
           Text(
             detailsTitle,
             style: AppTextStyles.textLgBold.copyWith(

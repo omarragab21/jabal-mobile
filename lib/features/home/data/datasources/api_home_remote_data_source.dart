@@ -39,13 +39,19 @@ class ApiHomeRemoteDataSource implements HomeRemoteDataSource {
     return contact;
   }
 
+  /// The news come from the blog: `GET /v1/mobile/blogs`. The backend does
+  /// not have it yet (404), and until it does there is simply no news.
   @override
   Future<List<NewsItemModel>> fetchNews(String languageCode) async {
-    final json = await _get('/v1/mobile/settings', languageCode);
-    return NewsItemModel.listFromSetting(
-      JsonReader.map(json['data'])['news_bar_items'],
-      languageCode,
-    );
+    try {
+      final json = await _get('/v1/mobile/blogs', languageCode, {
+        'page': 1,
+        'per_page': 12,
+      });
+      return NewsItemModel.publishedList(json['data']);
+    } on NotFoundException {
+      return const [];
+    }
   }
 
   @override

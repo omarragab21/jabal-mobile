@@ -2,24 +2,25 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_options_sheet.dart';
 import '../../../../core/widgets/app_sub_page.dart';
+import '../../../../core/widgets/app_switch.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../auth/presentation/auth_messages.dart';
 import '../../../auth/presentation/widgets/country_picker_sheet.dart';
 import '../../../auth/presentation/widgets/phone_field.dart';
 import '../../domain/entities/address.dart';
-import '../../domain/entities/address_type.dart';
+import '../../domain/entities/jordan_places.dart';
 import '../cubit/address_form_cubit.dart';
-import '../widgets/address_type_icon.dart';
 
-/// The details of an address: its type, name, phone, where exactly and notes
-/// for the courier. [onSaved] gets the finished [Address]; [onDelete] (the
-/// edit case) adds a delete button and returns true when it deleted.
+/// The website's address form in the app's look: recipient, phone, city and
+/// area, the address in detail, delivery notes and "make default".
+/// [onSaved] gets the finished [Address]; [onDelete] (the edit case) adds a
+/// delete button and returns true when it deleted.
 class AddressDetailsPage extends StatefulWidget {
   const AddressDetailsPage({super.key, required this.onSaved, this.onDelete});
 
@@ -31,130 +32,98 @@ class AddressDetailsPage extends StatefulWidget {
 }
 
 class _AddressDetailsPageState extends State<AddressDetailsPage> {
-  final Map<AddressField, TextEditingController> _controllers = {};
-  late final TextEditingController _phone;
-
-  TextEditingController _controller(AddressField field) =>
-      _controllers.putIfAbsent(
-        field,
-        () => TextEditingController(
-          text: field == AddressField.title
-              ? context.read<AddressFormCubit>().state.title
-              : context.read<AddressFormCubit>().valueOf(field),
-        ),
-      );
-
-  @override
-  void initState() {
-    super.initState();
-    _phone = TextEditingController(
-      text: context.read<AddressFormCubit>().phoneText,
-    );
-  }
+  late final AddressFormCubit _cubit = context.read<AddressFormCubit>();
+  late final TextEditingController _name = TextEditingController(
+    text: _cubit.valueOf(AddressField.name),
+  );
+  late final TextEditingController _phone = TextEditingController(
+    text: _cubit.phoneText,
+  );
+  late final TextEditingController _details = TextEditingController(
+    text: _cubit.valueOf(AddressField.details),
+  );
+  late final TextEditingController _notes = TextEditingController(
+    text: _cubit.valueOf(AddressField.notes),
+  );
 
   @override
   void dispose() {
-    for (final controller in _controllers.values) {
-      controller.dispose();
-    }
+    _name.dispose();
     _phone.dispose();
+    _details.dispose();
+    _notes.dispose();
     super.dispose();
   }
 
   String _t(String key) => 'address.form.$key'.tr(context: context);
 
-  String _label(AddressField field, AddressType type) => switch (field) {
-    AddressField.building =>
-      type == AddressType.other ? _t('place') : _t('building'),
-    AddressField.floor => _t('floor'),
-    AddressField.unit => switch (type) {
-      AddressType.house => _t('house_number'),
-      AddressType.office => _t('office_number'),
-      _ => _t('apartment_number'),
-    },
-    _ => '',
-  };
+  Future<void> _pick({
+    required String title,
+    required List<Place> options,
+    required String selected,
+    required ValueChanged<String> onPicked,
+  }) async {
+    // Taken off the field itself, so closing the sheet does not hand the
+    // focus (and the keyboard) back to it.
+    FocusManager.instance.primaryFocus?.unfocus();
+    final language = context.locale.languageCode;
+    final picked = await showOptionsSheet<String>(
+      context,
+      title: title,
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final place in options)
+                _PlaceOption(
+                  label: place.label(language),
+                  selected: place.ar == selected,
+                  onTap: (sheet) => Navigator.of(sheet).pop(place.ar),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (picked != null) onPicked(picked);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<AddressFormCubit>();
-    return MultiBlocListener(
-      listeners: [
-        BlocListener<AddressFormCubit, AddressFormState>(
-          listenWhen: (p, c) => p.saved == null && c.saved != null,
-          listener: (_, state) => widget.onSaved(state.saved!),
-        ),
-        // The name follows the type until the customer types their own.
-        BlocListener<AddressFormCubit, AddressFormState>(
-          listenWhen: (p, c) => p.title != c.title,
-          listener: (_, state) {
-            final controller = _controller(AddressField.title);
-            if (controller.text != state.title) controller.text = state.title;
-          },
-        ),
-      ],
+    final cubit = _cubit;
+    final language = context.locale.languageCode;
+    return BlocListener<AddressFormCubit, AddressFormState>(
+      listenWhen: (p, c) => p.saved == null && c.saved != null,
+      listener: (_, state) => widget.onSaved(state.saved!),
       child: BlocBuilder<AddressFormCubit, AddressFormState>(
         builder: (context, state) {
           String? error(AddressField field, String group) =>
               AuthMessages.validation(context, group, state.errors[field]);
           return AppSubPage(
-            title: _t('title'),
+            title: _t(cubit.editing == null ? 'add_title' : 'edit_title'),
             body: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(16.w, 24.h, 16.w, 16.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      for (final type in AddressType.values) ...[
-                        if (type != AddressType.values.first)
-                          SizedBox(width: 8.w),
-                        Expanded(
-                          child: _TypeOption(
-                            type: type,
-                            label: _t(type.name),
-                            selected: state.type == type,
-                            onTap: () => cubit.typeChanged(type),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  SizedBox(height: 16.h),
                   AppTextField(
-                    label: _t('name'),
-                    hint: _t('name_hint'),
-                    controller: _controller(AddressField.title),
+                    key: const ValueKey('address-name'),
+                    label: _t('recipient_name'),
+                    hint: _t('recipient_name_hint'),
+                    controller: _name,
+                    keyboardType: TextInputType.name,
                     textInputAction: TextInputAction.next,
-                    errorText: error(AddressField.title, 'address_title'),
-                    onChanged: (v) => cubit.changed(AddressField.title, v),
+                    errorText: error(AddressField.name, 'address_name'),
+                    onChanged: (v) => cubit.changed(AddressField.name, v),
                   ),
-                  for (final field in AddressFormState.fieldsFor(
-                    state.type,
-                  )) ...[
-                    SizedBox(height: 16.h),
-                    AppTextField(
-                      key: ValueKey('${state.type.name}-${field.name}'),
-                      label: _label(field, state.type),
-                      hint: _label(field, state.type),
-                      controller: _controller(field),
-                      textInputAction: TextInputAction.next,
-                      keyboardType: field == AddressField.building
-                          ? TextInputType.text
-                          : TextInputType.text,
-                      errorText: error(
-                        field,
-                        field == AddressField.building
-                            ? 'address_place'
-                            : 'address_number',
-                      ),
-                      onChanged: (v) => cubit.changed(field, v),
-                    ),
-                  ],
                   SizedBox(height: 16.h),
                   PhoneField(
-                    label: 'auth.fields.phone'.tr(context: context),
+                    label: _t('phone'),
                     hint: 'auth.fields.phone_hint'.tr(context: context),
                     country: state.country,
                     controller: _phone,
@@ -170,23 +139,82 @@ class _AddressDetailsPageState extends State<AddressDetailsPage> {
                       title: 'auth.country.title'.tr(context: context),
                       searchHint: 'auth.country.search'.tr(context: context),
                       emptyLabel: 'auth.country.empty'.tr(context: context),
-                      languageCode: context.locale.languageCode,
+                      languageCode: language,
                       selected: state.country,
                       onSelected: cubit.countryChanged,
                     ),
                   ),
                   SizedBox(height: 16.h),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _PickerField(
+                          key: const ValueKey('address-city'),
+                          label: _t('city'),
+                          hint: _t('choose_city'),
+                          value: state.city.isEmpty
+                              ? null
+                              : JordanPlaces.label(state.city, language),
+                          errorText: error(AddressField.city, 'address_city'),
+                          onTap: () => _pick(
+                            title: _t('choose_city'),
+                            options: state.cities,
+                            selected: state.city,
+                            onPicked: cubit.cityChanged,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: _PickerField(
+                          key: const ValueKey('address-area'),
+                          label: _t('area'),
+                          hint: _t('choose_area'),
+                          value: state.area.isEmpty
+                              ? null
+                              : JordanPlaces.label(state.area, language),
+                          errorText: error(AddressField.area, 'address_area'),
+                          // Locked until a city is picked, as on the website.
+                          onTap: state.areas.isEmpty
+                              ? null
+                              : () => _pick(
+                                  title: _t('choose_area'),
+                                  options: state.areas,
+                                  selected: state.area,
+                                  onPicked: cubit.areaChanged,
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 16.h),
                   AppTextField(
-                    label: _t('instructions'),
-                    hint: _t('instructions_hint'),
-                    controller: _controller(AddressField.instructions),
-                    textInputAction: TextInputAction.done,
-                    errorText: error(
-                      AddressField.instructions,
-                      'address_instructions',
-                    ),
-                    onChanged: (v) =>
-                        cubit.changed(AddressField.instructions, v),
+                    key: const ValueKey('address-details'),
+                    label: _t('details'),
+                    hint: _t('details_hint'),
+                    controller: _details,
+                    minLines: 3,
+                    maxLines: 6,
+                    errorText: error(AddressField.details, 'address_details'),
+                    onChanged: (v) => cubit.changed(AddressField.details, v),
+                  ),
+                  SizedBox(height: 16.h),
+                  AppTextField(
+                    key: const ValueKey('address-notes'),
+                    label: _t('notes'),
+                    hint: _t('notes_hint'),
+                    controller: _notes,
+                    minLines: 2,
+                    maxLines: 5,
+                    errorText: error(AddressField.notes, 'address_notes'),
+                    onChanged: (v) => cubit.changed(AddressField.notes, v),
+                  ),
+                  SizedBox(height: 16.h),
+                  _DefaultToggle(
+                    label: _t('make_default'),
+                    value: state.isDefault,
+                    onChanged: cubit.defaultChanged,
                   ),
                   if (widget.onDelete != null) ...[
                     SizedBox(height: 24.h),
@@ -212,61 +240,171 @@ class _AddressDetailsPageState extends State<AddressDetailsPage> {
   }
 }
 
-/// One of the four address types: its icon over its name; green when chosen.
-class _TypeOption extends StatelessWidget {
-  const _TypeOption({
-    required this.type,
+/// A list field in the look of [AppTextField]: label over a 44pt box that
+/// shows the choice or [hint]. Greyed out while [onTap] is null.
+class _PickerField extends StatelessWidget {
+  const _PickerField({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.value,
+    required this.onTap,
+    this.errorText,
+  });
+
+  final String label;
+  final String hint;
+  final String? value;
+  final VoidCallback? onTap;
+  final String? errorText;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final hasError = errorText != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTextStyles.textMdRegular.copyWith(
+            color: AppColors.textDefault,
+          ),
+        ),
+        SizedBox(height: 6.h),
+        Semantics(
+          button: true,
+          enabled: enabled,
+          label: label,
+          value: value ?? hint,
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(4.r),
+            child: Container(
+              height: 44.h,
+              padding: EdgeInsetsDirectional.only(start: 14.w, end: 8.w),
+              decoration: BoxDecoration(
+                color: enabled
+                    ? AppColors.white
+                    : AppColors.border.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(4.r),
+                border: Border.all(
+                  color: hasError ? AppColors.error : AppColors.border,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      value ?? hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.textMdRegular.copyWith(
+                        color: value == null
+                            ? AppColors.textSecondary
+                            : AppColors.textDefault,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 22.r,
+                    color: enabled
+                        ? AppColors.textDefault
+                        : AppColors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (hasError) ...[
+          SizedBox(height: 4.h),
+          Text(
+            errorText!,
+            style: AppTextStyles.textXsRegular.copyWith(color: AppColors.error),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One city or area in the picker sheet; a filled radio when chosen.
+class _PlaceOption extends StatelessWidget {
+  const _PlaceOption({
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
-  final AddressType type;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Gets the sheet's context, to close it with the choice.
+  final void Function(BuildContext sheet) onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textDefault;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8.r),
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 12.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border,
-              width: selected ? 1.5 : 1,
-            ),
-            color: selected
-                ? AppColors.primary.withValues(alpha: 0.06)
-                : AppColors.white,
-          ),
-          child: Column(
-            children: [
-              SvgPicture.asset(
-                AddressTypeIcon.assetOf(type),
-                width: 24.r,
-                height: 24.r,
-                colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-              ),
-              SizedBox(height: 6.h),
-              Text(
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: InkWell(
+      onTap: () => onTap(context),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 12.h),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.textXsRegular.copyWith(color: color),
+                style: AppTextStyles.textMdRegular.copyWith(
+                  color: AppColors.textDefault,
+                ),
               ),
-            ],
-          ),
+            ),
+            Icon(
+              selected ? Icons.radio_button_checked : Icons.radio_button_off,
+              color: selected ? AppColors.primary : AppColors.border,
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// "Make this address the default": the label and the app's switch.
+class _DefaultToggle extends StatelessWidget {
+  const _DefaultToggle({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    key: const ValueKey('address-default'),
+    onTap: () => onChanged(!value),
+    child: Padding(
+      padding: EdgeInsets.symmetric(vertical: 8.h),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: AppTextStyles.textMdRegular.copyWith(
+                color: AppColors.textDefault,
+              ),
+            ),
+          ),
+          AppSwitch(value: value, onChanged: onChanged, label: label),
+        ],
+      ),
+    ),
+  );
 }

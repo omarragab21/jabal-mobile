@@ -8,9 +8,11 @@ import 'package:dr_jabel/features/address/presentation/widgets/hint_tooltip.dart
 import 'package:dr_jabel/features/auth/presentation/login/login_page.dart';
 import 'package:dr_jabel/features/legal/presentation/pages/legal_pages.dart';
 import 'package:dr_jabel/features/profile/presentation/pages/personal_info_page.dart';
+import 'package:dr_jabel/features/profile/presentation/widgets/edit_birth_date_sheet.dart';
 import 'package:dr_jabel/features/support/data/datasources/store_info_remote_data_source.dart';
 import 'package:dr_jabel/features/support/domain/entities/store_info.dart';
 import 'package:dr_jabel/core/sharing/share_target.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
@@ -187,9 +189,17 @@ void main() {
       expect(find.text('From Server'), findsOneWidget);
       expect(find.text(fakeEmail), findsOneWidget);
       expect(find.text('+962791234567'), findsOneWidget);
-      expect(find.byKey(const ValueKey('member-since')), findsOneWidget);
-      expect(find.textContaining('مارس'), findsOneWidget);
+      // the member-since row is gone
+      expect(find.byKey(const ValueKey('member-since')), findsNothing);
       expect(find.byType(InfoRow), findsNWidgets(4));
+      // no birth date yet
+      expect(
+        find.descendant(
+          of: _row('birth-date'),
+          matching: find.text('غير محدد'),
+        ),
+        findsOneWidget,
+      );
       // e-mail and phone read left to right
       expect(
         tester.widget<Text>(find.text(fakeEmail)).textDirection,
@@ -271,6 +281,97 @@ void main() {
       account.failure = null;
       await save(tester);
       expect(find.text('+962781234567'), findsOneWidget);
+    });
+    testWidgets('change the birth date (Arabic): iOS wheel picker, saved, '
+        'shown in Arabic', (tester) async {
+      final account = FakeAccount()..keepsBirthDate = true;
+      await open(tester, account: account);
+      await _tapRow(tester, 'birth-date');
+      expect(find.byType(EditBirthDateSheet), findsOneWidget);
+      expect(find.text('تعديل تاريخ الميلاد'), findsOneWidget);
+      expect(find.byType(CupertinoDatePicker), findsOneWidget);
+
+      tester
+          .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+          .onDateTimeChanged(DateTime(1990, 5, 17));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('birth-date-value')))
+            .data,
+        contains('مايو'),
+      );
+      await save(tester);
+
+      expect(find.byType(PersonalInfoPage), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _row('birth-date'),
+          matching: find.textContaining('مايو'),
+        ),
+        findsOneWidget,
+      );
+      expect(account.user.birthDate, DateTime(1990, 5, 17));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(StorageKeys.authUser), contains('1990-05-17'));
+    });
+
+    testWidgets('the server forgets the birth date: the chosen day stays on '
+        'this device', (tester) async {
+      final account = FakeAccount(); // does not keep birth_date
+      await open(tester, account: account);
+      await _tapRow(tester, 'birth-date');
+      tester
+          .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+          .onDateTimeChanged(DateTime(1985, 12, 3));
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect(account.user.birthDate, isNull);
+      expect(
+        find.descendant(
+          of: _row('birth-date'),
+          matching: find.textContaining('ديسمبر'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('birth date in English, and a failure is shown', (
+      tester,
+    ) async {
+      final account = FakeAccount();
+      await pumpApp(tester, _english, account: account);
+      await _openAccount(tester, 'Account');
+      await _tapRow(tester, 'menu-personal-info');
+      expect(
+        find.descendant(of: _row('birth-date'), matching: find.text('Not set')),
+        findsOneWidget,
+      );
+      await _tapRow(tester, 'birth-date');
+      expect(find.byType(EditBirthDateSheet), findsOneWidget);
+      expect(find.text('Edit birth date'), findsOneWidget);
+
+      tester
+          .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
+          .onDateTimeChanged(DateTime(1990, 5, 17));
+      await tester.pumpAndSettle();
+      expect(find.text('May 17, 1990'), findsOneWidget);
+
+      account.failure = const NetworkException();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('save-failed')), findsOneWidget);
+
+      account.failure = null;
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: _row('birth-date'),
+          matching: find.text('May 17, 1990'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 

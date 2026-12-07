@@ -9,6 +9,7 @@ class UserProfile extends Equatable {
     this.phone,
     this.imageUrl,
     this.createdAt,
+    this.birthDate,
   });
 
   final String id;
@@ -22,6 +23,17 @@ class UserProfile extends Equatable {
   /// When the account was created (UTC).
   final DateTime? createdAt;
 
+  /// The day only (local midnight); null when not set.
+  final DateTime? birthDate;
+
   @override
-  List<Object?> get props => [id, name, email, phone, imageUrl, createdAt];
+  List<Object?> get props => [
+    id,
+    name,
+    email,
+    phone,
+    imageUrl,
+    createdAt,
+    birthDate,
+  ];
 }

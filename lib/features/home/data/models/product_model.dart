@@ -45,7 +45,7 @@ class ProductModel extends Product {
                 images.first['thumb_url'] ?? images.first['image_url'],
               ),
             ),
-      attributes: _attributes(json['attributes']),
+      attributes: attributesFrom(json['attributes']),
       stock: JsonReader.integer(json['number']),
       isActive: JsonReader.boolean(json['is_active'], true),
       isFeatured: JsonReader.boolean(json['is_featured']),
@@ -53,7 +53,7 @@ class ProductModel extends Product {
   }
 
   /// `{"الحجم": [{id, name, value_code}], ...}` — or `[]` when there are none.
-  static List<ProductAttribute> _attributes(Object? raw) => [
+  static List<ProductAttribute> attributesFrom(Object? raw) => [
     for (final entry in JsonReader.map(raw).entries)
       ProductAttribute(
         name: entry.key,
@@ -62,9 +62,18 @@ class ProductModel extends Product {
             ProductAttributeValue(
               id: JsonReader.integer(value['id']),
               name: JsonReader.string(value['name']),
-              colorHex: JsonReader.stringOrNull(value['value_code']),
+              colorHex: _hexColor(value['value_code']),
             ),
         ],
       ),
   ];
+
+  static final RegExp _hex = RegExp(r'^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$');
+
+  /// `value_code` is a colour only when it reads like one; other options use
+  /// it for codes such as `single_20`.
+  static String? _hexColor(Object? raw) {
+    final code = JsonReader.stringOrNull(raw);
+    return code != null && _hex.hasMatch(code) ? code : null;
+  }
 }

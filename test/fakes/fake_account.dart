@@ -39,6 +39,10 @@ class FakeAccount {
   AppException? failure;
   int logouts = 0;
 
+  /// Whether the fake server stores and returns `birth_date`. The real one
+  /// ignores it for now.
+  bool keepsBirthDate = false;
+
   void check() {
     if (failure case final error?) throw error;
   }
@@ -112,6 +116,7 @@ class FakeProfileRemote implements ProfileRemoteDataSource {
     String? name,
     String? email,
     String? phone,
+    DateTime? birthDate,
   }) async {
     account.check();
     final old = account.user;
@@ -121,6 +126,7 @@ class FakeProfileRemote implements ProfileRemoteDataSource {
       email: email ?? old.email,
       phone: phone ?? old.phone,
       createdAt: old.createdAt,
+      birthDate: account.keepsBirthDate ? (birthDate ?? old.birthDate) : null,
     );
   }
 }
@@ -148,7 +154,11 @@ class FakeAddressRemote implements AddressRemoteDataSource {
   @override
   Future<Map<String, dynamic>> create(Map<String, dynamic> body) async {
     _check();
-    final record = {...body, 'id': _nextId++, 'is_default': records.isEmpty};
+    // As staging does: the first address is the default whatever was sent,
+    // and a new default takes the mark from the others.
+    final isDefault = records.isEmpty || body['is_default'] == true;
+    if (isDefault) _clearDefault();
+    final record = {...body, 'id': _nextId++, 'is_default': isDefault};
     records.add(record);
     return record;
   }
@@ -161,20 +171,41 @@ class FakeAddressRemote implements AddressRemoteDataSource {
     _check();
     final index = records.indexWhere((r) => '${r['id']}' == id);
     if (index < 0) throw const NotFoundException();
+    if (body['is_default'] == true) _clearDefault();
     return records[index] = {...records[index], ...body};
   }
 
   @override
   Future<void> delete(String id) async {
     _check();
-    records.removeWhere((r) => '${r['id']}' == id);
+    final gone = records.where((r) => '${r['id']}' == id).firstOrNull;
+    records.remove(gone);
+    // As staging does: the newest address left takes the default mark.
+    if (gone?['is_default'] == true && records.isNotEmpty) {
+      records.last['is_default'] = true;
+    }
   }
 
+  /// Staging's set-default flips the flag: on the default address it leaves
+  /// none.
   @override
   Future<void> setDefault(String id) async {
     _check();
+    setDefaultCalls++;
+    final target = records.firstWhere((r) => '${r['id']}' == id);
+    if (target['is_default'] == true) {
+      target['is_default'] = false;
+      return;
+    }
+    _clearDefault();
+    target['is_default'] = true;
+  }
+
+  int setDefaultCalls = 0;
+
+  void _clearDefault() {
     for (final record in records) {
-      record['is_default'] = '${record['id']}' == id;
+      record['is_default'] = false;
     }
   }
 }

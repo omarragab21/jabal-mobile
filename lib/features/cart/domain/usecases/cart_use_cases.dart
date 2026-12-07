@@ -38,7 +38,11 @@ class GetCart {
           Cart([
             for (final line in lines)
               if (byId[line.productId] case final product?)
-                CartItem(product: product, quantity: line.quantity),
+                CartItem(
+                  product: product,
+                  quantity: line.quantity,
+                  note: line.note,
+                ),
           ]),
         );
       },
@@ -52,6 +56,49 @@ class RemoveFromCart {
   final CartRepository _repository;
 
   Future<void> call(int productId) => _repository.removeItem(productId);
+}
+
+/// Writes what the customer wants said about one product of the cart.
+class SetCartItemNote {
+  const SetCartItemNote(this._repository);
+  final CartRepository _repository;
+
+  Future<void> call(int productId, String note) =>
+      _repository.setItemNote(productId, note);
+}
+
+/// Turns a cart row into another version of the product. A row the new version
+/// already has is merged, never beyond [maxQuantity], and no note is lost.
+class ReplaceCartItem {
+  const ReplaceCartItem(this._repository);
+  final CartRepository _repository;
+
+  Future<void> call({
+    required int oldId,
+    required int newId,
+    required int quantity,
+    required int maxQuantity,
+  }) async {
+    var total = quantity;
+    var oldNote = '';
+    var newNote = '';
+    for (final line in await _repository.getLines()) {
+      if (line.productId == newId) {
+        total += line.quantity;
+        newNote = line.note;
+      } else if (line.productId == oldId) {
+        oldNote = line.note;
+      }
+    }
+    await _repository.setItemQuantity(
+      newId,
+      total > maxQuantity ? maxQuantity : total,
+    );
+    if (oldId == newId) return;
+    final note = {newNote, oldNote}.where((n) => n.isNotEmpty).join(' - ');
+    if (note != newNote) await _repository.setItemNote(newId, note);
+    await _repository.removeItem(oldId);
+  }
 }
 
 class ClearCart {

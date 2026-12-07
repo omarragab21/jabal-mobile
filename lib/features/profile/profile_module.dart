@@ -13,12 +13,14 @@ import 'data/repositories/profile_repository_impl.dart';
 import 'domain/entities/user_profile.dart';
 import 'domain/repositories/profile_repository.dart';
 import 'domain/usecases/profile_use_cases.dart';
+import 'presentation/cubit/edit_birth_date_cubit.dart';
 import 'presentation/cubit/edit_phone_cubit.dart';
 import 'presentation/cubit/edit_text_cubit.dart';
 import 'presentation/cubit/profile_cubit.dart';
 import 'presentation/pages/edit_phone_page.dart';
 import 'presentation/pages/edit_text_page.dart';
 import 'presentation/pages/personal_info_page.dart';
+import 'presentation/widgets/edit_birth_date_sheet.dart';
 
 /// The personal information feature: the page that lists the details and the
 /// pages that change one of them.
@@ -48,6 +50,7 @@ class ProfileModule {
               onEditName: (p) => _editName(pageContext, p),
               onEditEmail: (p) => _editEmail(pageContext, p),
               onEditPhone: (p) => _editPhone(pageContext, p),
+              onEditBirthDate: (p) => _editBirthDate(pageContext, p),
             ),
           ),
         ),
@@ -114,6 +117,17 @@ class ProfileModule {
           ),
           child: const EditPhonePage(),
         ),
+      ),
+    );
+  }
+
+  Future<void> _editBirthDate(BuildContext context, UserProfile profile) async {
+    await EditBirthDateSheet.show(
+      context,
+      create: () => EditBirthDateCubit(
+        current: profile.birthDate,
+        today: DateTime.now(),
+        updateBirthDate: UpdateBirthDate(_repository),
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:dr_jabel/core/localization/locale_service.dart';
 import 'package:dr_jabel/core/storage/shared_prefs_storage.dart';
 import 'package:dr_jabel/features/address/data/datasources/device_location_data_source.dart';
 import 'package:dr_jabel/features/home/data/datasources/home_remote_data_source.dart';
+import 'package:dr_jabel/features/product_details/data/datasources/product_details_remote_data_source.dart';
 import 'package:dr_jabel/features/support/data/datasources/store_info_remote_data_source.dart';
 import 'package:dr_jabel/main.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
@@ -64,6 +65,7 @@ Future<void> pumpApp(
   FakeWishlistRemote? wishlist,
   FakeCheckoutRemote? checkout,
   FakeOrdersRemote? orders,
+  ProductDetailsRemoteDataSource? productRemote,
 }) async {
   final signedIn = account ?? FakeAccount();
   tester.view.physicalSize = size;
@@ -86,9 +88,9 @@ Future<void> pumpApp(
           wishlistRemote: wishlist ?? FakeWishlistRemote(),
           checkoutRemote: checkout ?? FakeCheckoutRemote(),
           ordersRemote: orders ?? FakeOrdersRemote(),
-          productRemote: const MockProductDetailsRemoteDataSource(
-            latency: Duration.zero,
-          ),
+          productRemote:
+              productRemote ??
+              const MockProductDetailsRemoteDataSource(latency: Duration.zero),
           searchRemote: const MockSearchRemoteDataSource(
             latency: Duration.zero,
           ),

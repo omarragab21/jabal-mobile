@@ -31,3 +31,11 @@ class UpdatePhone {
   Future<Result<UserProfile>> call(String e164) =>
       _repository.updatePhone(e164);
 }
+
+class UpdateBirthDate {
+  const UpdateBirthDate(this._repository);
+  final ProfileRepository _repository;
+
+  Future<Result<UserProfile>> call(DateTime day) =>
+      _repository.updateBirthDate(day);
+}

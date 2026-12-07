@@ -19,12 +19,14 @@ class PersonalInfoPage extends StatelessWidget {
     required this.onEditName,
     required this.onEditEmail,
     required this.onEditPhone,
+    required this.onEditBirthDate,
   });
 
   /// Each opens its edit page and completes when that page is closed.
   final Future<void> Function(UserProfile profile) onEditName;
   final Future<void> Function(UserProfile profile) onEditEmail;
   final Future<void> Function(UserProfile profile) onEditPhone;
+  final Future<void> Function(UserProfile profile) onEditBirthDate;
 
   @override
   Widget build(BuildContext context) {
@@ -101,20 +103,21 @@ class PersonalInfoPage extends StatelessWidget {
                         value: profile.phone ?? t('not_set'),
                         muted: profile.phone == null,
                         ltrValue: profile.phone != null,
-                        showDivider: profile.createdAt != null,
                         onTap: () => edit(onEditPhone),
                       ),
-                      if (profile.createdAt != null)
-                        InfoRow(
-                          key: const ValueKey('member-since'),
-                          icon: 'assets/icons/account/birthday.svg',
-                          label: t('member_since'),
-                          // The server's time is UTC; show the local day.
-                          value: DateFormat.yMMMMd(
-                            context.locale.toLanguageTag(),
-                          ).format(profile.createdAt!.toLocal()),
-                          showDivider: false,
-                        ),
+                      InfoRow(
+                        key: const ValueKey('birth-date'),
+                        icon: 'assets/icons/account/birthday.svg',
+                        label: t('birth_date'),
+                        value: profile.birthDate == null
+                            ? t('not_set')
+                            : DateFormat.yMMMMd(
+                                context.locale.toLanguageTag(),
+                              ).format(profile.birthDate!),
+                        muted: profile.birthDate == null,
+                        showDivider: false,
+                        onTap: () => edit(onEditBirthDate),
+                      ),
                     ],
                   ),
                 ),

@@ -66,6 +66,15 @@ class _ProductRow extends StatelessWidget {
                   color: AppColors.textDefault,
                 ),
               ),
+              if (item.optionsLabel != null) ...[
+                SizedBox(height: 4.h),
+                Text(
+                  item.optionsLabel!,
+                  style: AppTextStyles.textSmRegular.copyWith(
+                    color: AppColors.textLabel,
+                  ),
+                ),
+              ],
               SizedBox(height: 4.h),
               Text(
                 'orders.quantity'.tr(

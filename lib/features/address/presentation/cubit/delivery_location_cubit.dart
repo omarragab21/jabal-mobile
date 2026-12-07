@@ -82,24 +82,33 @@ class DeliveryLocationCubit extends Cubit<DeliveryLocationState> {
     if (!isClosed) emit(state.copyWith(addresses: addresses));
   }
 
-  /// Delivers to the saved [address].
+  /// Delivers to the saved [address], which becomes the default one.
   Future<void> selectAddress(Address address) =>
-      selectLocation(DeliveryLocation.saved(address));
+      _select(DeliveryLocation.saved(address), markDefault: !address.isDefault);
 
   /// Delivers to [location] (saved or not).
-  Future<void> selectLocation(DeliveryLocation location) async {
+  Future<void> selectLocation(DeliveryLocation location) => _select(location);
+
+  Future<void> _select(
+    DeliveryLocation location, {
+    bool markDefault = true,
+  }) async {
     emit(state.copyWith(selection: () => location, hintDismissed: false));
-    await _setDeliveryLocation(location);
+    await _setDeliveryLocation(location, markDefault: markDefault);
   }
 
-  /// Saves [address] (a new one or an edited one) without changing where the
-  /// order goes. Editing the delivery address keeps the header in sync.
+  /// Saves [address] (a new one or an edited one). The order goes to it only
+  /// when it is saved as the default, as on the website; editing the
+  /// delivery address keeps the header in sync.
   /// Null when saved, otherwise why not.
   Future<Failure?> saveAddress(Address address) async {
     switch (await _saveAddress(address)) {
       case Err(:final failure):
         return failure;
       case Success(data: final saved):
+        if (saved.isDefault && state.selection?.addressId != saved.id) {
+          await selectAddress(saved);
+        }
         await _reloadAddresses();
         if (!isClosed && state.selection?.addressId == saved.id) {
           emit(state.copyWith(selection: () => DeliveryLocation.saved(saved)));
@@ -125,7 +134,14 @@ class DeliveryLocationCubit extends Cubit<DeliveryLocationState> {
     if (result case Err(:final failure)) return failure;
     await _reloadAddresses();
     if (!isClosed && state.selection?.addressId == id) {
-      emit(state.copyWith(selection: () => null, hintDismissed: false));
+      // As on launch: the order goes to the default address that is left
+      // (the server moves the mark when the default one goes).
+      final primary = state.addresses.where((a) => a.isDefault).firstOrNull;
+      if (primary != null) {
+        await _select(DeliveryLocation.saved(primary), markDefault: false);
+      } else {
+        emit(state.copyWith(selection: () => null, hintDismissed: false));
+      }
     }
     return null;
   }

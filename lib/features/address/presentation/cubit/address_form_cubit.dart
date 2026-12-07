@@ -7,26 +7,31 @@ import '../../../auth/domain/entities/phone_number.dart';
 import '../../../auth/domain/validators/digit_normalizer.dart';
 import '../../../auth/domain/validators/phone_number_validator.dart';
 import '../../domain/entities/address.dart';
-import '../../domain/entities/address_type.dart';
-import '../../domain/entities/delivery_location.dart';
+import '../../domain/entities/jordan_places.dart';
 import '../../domain/validators/address_form_validators.dart';
 
-enum AddressField { title, phone, building, floor, unit, instructions }
+/// The fields of the website's address form, in its order.
+enum AddressField { name, phone, city, area, details, notes }
 
 class AddressFormState extends Equatable {
   AddressFormState({
-    required this.type,
-    required this.title,
+    this.city = '',
+    this.area = '',
+    this.isDefault = false,
     Country? country,
     this.errors = const {},
     this.saving = false,
     this.saved,
   }) : country = country ?? Countries.defaultCountry;
 
-  final AddressType type;
+  /// Usually one of [JordanPlaces.cities]; empty until one is picked.
+  final String city;
 
-  /// The name of the address; follows the type until the customer edits it.
-  final String title;
+  /// One of the [city]'s areas, or empty.
+  final String area;
+
+  /// "Make this address the default".
+  final bool isDefault;
   final Country country;
   final Map<AddressField, ValidationError> errors;
   final bool saving;
@@ -34,28 +39,32 @@ class AddressFormState extends Equatable {
   /// Set once the form produced a valid [Address].
   final Address? saved;
 
-  /// The fields shown for [type]: a house has a number; an apartment or an
-  /// office has building, floor and number; anything else a description.
-  static List<AddressField> fieldsFor(AddressType type) => switch (type) {
-    AddressType.house => [AddressField.unit],
-    AddressType.apartment || AddressType.office => [
-      AddressField.building,
-      AddressField.floor,
-      AddressField.unit,
-    ],
-    AddressType.other => [AddressField.building],
-  };
+  /// The cities the city picker offers. A city an older address holds that
+  /// the list lacks stays selectable, as on the website, so editing the
+  /// address never loses it.
+  List<Place> get cities => _withCurrent(JordanPlaces.cities, city);
+
+  /// The areas of [city]; none until a city is picked.
+  List<Place> get areas =>
+      city.isEmpty ? const [] : _withCurrent(JordanPlaces.areasOf(city), area);
+
+  static List<Place> _withCurrent(List<Place> places, String current) =>
+      current.isEmpty || places.any((p) => p.ar == current)
+      ? places
+      : [...places, Place(current, current)];
 
   AddressFormState copyWith({
-    AddressType? type,
-    String? title,
+    String? city,
+    String? area,
+    bool? isDefault,
     Country? country,
     Map<AddressField, ValidationError>? errors,
     bool? saving,
     Address? saved,
   }) => AddressFormState(
-    type: type ?? this.type,
-    title: title ?? this.title,
+    city: city ?? this.city,
+    area: area ?? this.area,
+    isDefault: isDefault ?? this.isDefault,
     country: country ?? this.country,
     errors: errors ?? this.errors,
     saving: saving ?? this.saving,
@@ -63,43 +72,48 @@ class AddressFormState extends Equatable {
   );
 
   @override
-  List<Object?> get props => [type, title, country, errors, saving, saved];
+  List<Object?> get props => [
+    city,
+    area,
+    isDefault,
+    country,
+    errors,
+    saving,
+    saved,
+  ];
 }
 
-/// The details of an address: type, name, phone, where exactly and notes for
-/// the courier. Builds the [Address] when everything is valid.
+/// The website's address form: recipient, phone, city and area, the address
+/// in detail, delivery notes and whether it is the default. Builds the
+/// [Address] when everything is valid.
 class AddressFormCubit extends Cubit<AddressFormState> {
   AddressFormCubit({
-    required this.location,
-    required this.defaultTitle,
     required AddressFormValidators validators,
     required PhoneNumberValidator phoneValidator,
     required String Function() newId,
     this.editing,
+    bool makeDefault = false,
   }) : _validators = validators,
        _phoneValidator = phoneValidator,
        _newId = newId,
-       super(_initialState(editing, defaultTitle)) {
+       super(AddressFormState()) {
     final address = editing;
-    if (address != null) {
-      _values = {
-        AddressField.title: address.title,
-        AddressField.building: address.building,
-        AddressField.floor: address.floor,
-        AddressField.unit: address.unit,
-        AddressField.instructions: address.instructions,
-      };
-      final (country, national) = _splitPhone(address.phone);
-      _phoneText = national;
-      emit(state.copyWith(country: country));
-    }
+    _values = {
+      AddressField.name: address?.name ?? '',
+      AddressField.details: address?.details ?? '',
+      AddressField.notes: address?.notes ?? '',
+    };
+    final (country, national) = _splitPhone(address?.phone ?? '');
+    _phoneText = national;
+    emit(
+      AddressFormState(
+        city: address?.city ?? '',
+        area: address?.area ?? '',
+        isDefault: address?.isDefault ?? makeDefault,
+        country: country,
+      ),
+    );
   }
-
-  /// The place on the map this address is for.
-  final DeliveryLocation location;
-
-  /// Name used until the customer types one, per type.
-  final String Function(AddressType type) defaultTitle;
 
   /// The address being edited; null when it is new.
   final Address? editing;
@@ -109,18 +123,7 @@ class AddressFormCubit extends Cubit<AddressFormState> {
 
   Map<AddressField, String> _values = {};
   String _phoneText = '';
-  bool _titleEdited = false;
   bool _submitted = false;
-
-  static AddressFormState _initialState(
-    Address? editing,
-    String Function(AddressType) defaultTitle,
-  ) => editing == null
-      ? AddressFormState(
-          type: AddressType.house,
-          title: defaultTitle(AddressType.house),
-        )
-      : AddressFormState(type: editing.type, title: editing.title);
 
   /// `+962791234567` -> (Jordan, `791234567`).
   static (Country, String) _splitPhone(String e164) {
@@ -139,6 +142,7 @@ class AddressFormCubit extends Cubit<AddressFormState> {
   /// The typed number without the country code, for a prefilled field.
   String get phoneText => _phoneText;
 
+  /// What a text field holds, for a prefilled field.
   String valueOf(AddressField field) => _values[field] ?? '';
 
   PhoneNumber get _phone => PhoneNumber(
@@ -147,20 +151,29 @@ class AddressFormCubit extends Cubit<AddressFormState> {
     national: DigitNormalizer.toLatin(_phoneText),
   );
 
-  void typeChanged(AddressType type) {
-    emit(
-      state.copyWith(
-        type: type,
-        title: _titleEdited ? state.title : defaultTitle(type),
-        errors: _submitted ? _validate(type, state.title) : const {},
-      ),
-    );
+  void _revalidate() {
+    if (_submitted) emit(state.copyWith(errors: _validate()));
   }
 
   void countryChanged(Country country) {
     emit(state.copyWith(country: country));
-    if (_submitted) emit(state.copyWith(errors: _validate()));
+    _revalidate();
   }
+
+  /// A new city clears the area, as on the website.
+  void cityChanged(String city) {
+    if (city == state.city) return;
+    emit(state.copyWith(city: city, area: ''));
+    _revalidate();
+  }
+
+  void areaChanged(String area) {
+    emit(state.copyWith(area: area));
+    _revalidate();
+  }
+
+  void defaultChanged(bool isDefault) =>
+      emit(state.copyWith(isDefault: isDefault));
 
   void changed(AddressField field, String value) {
     if (field == AddressField.phone) {
@@ -168,37 +181,29 @@ class AddressFormCubit extends Cubit<AddressFormState> {
     } else {
       _values[field] = value;
     }
-    if (field == AddressField.title) {
-      _titleEdited = true;
-      emit(state.copyWith(title: value));
-    }
-    if (_submitted) emit(state.copyWith(errors: _validate()));
+    _revalidate();
   }
 
-  Map<AddressField, ValidationError> _validate([
-    AddressType? type,
-    String? title,
-  ]) {
-    final t = type ?? state.type;
+  Map<AddressField, ValidationError> _validate() {
     final errors = <AddressField, ValidationError>{};
     void check(AddressField field, ValidationError? error) {
       if (error != null) errors[field] = error;
     }
 
-    check(AddressField.title, _validators.title.validate(title ?? state.title));
-    check(AddressField.phone, _phoneValidator.validate(_phone));
-    for (final field in AddressFormState.fieldsFor(t)) {
-      final value = valueOf(field);
-      check(
-        field,
-        field == AddressField.building
-            ? _validators.detail.validate(value)
-            : _validators.number.validate(value),
-      );
-    }
     check(
-      AddressField.instructions,
-      _validators.instructions.validate(valueOf(AddressField.instructions)),
+      AddressField.name,
+      _validators.name.validate(valueOf(AddressField.name)),
+    );
+    check(AddressField.phone, _phoneValidator.validate(_phone));
+    check(AddressField.city, _validators.place.validate(state.city));
+    check(AddressField.area, _validators.place.validate(state.area));
+    check(
+      AddressField.details,
+      _validators.details.validate(valueOf(AddressField.details)),
+    );
+    check(
+      AddressField.notes,
+      _validators.notes.validate(valueOf(AddressField.notes)),
     );
     return errors;
   }
@@ -206,8 +211,9 @@ class AddressFormCubit extends Cubit<AddressFormState> {
   /// The server did not take the address: the form can be sent again.
   void saveFailed() => emit(
     AddressFormState(
-      type: state.type,
-      title: state.title,
+      city: state.city,
+      area: state.area,
+      isDefault: state.isDefault,
       country: state.country,
     ),
   );
@@ -220,23 +226,15 @@ class AddressFormCubit extends Cubit<AddressFormState> {
       emit(state.copyWith(errors: errors));
       return;
     }
-    final fields = AddressFormState.fieldsFor(state.type);
-    String? shown(AddressField f) =>
-        fields.contains(f) ? valueOf(f).trim() : '';
     final address = Address(
       id: editing?.id ?? _newId(),
-      title: state.title.trim(),
-      details: location.details.isEmpty ? location.label : location.details,
-      point: location.point,
-      city: editing?.city ?? '',
-      area: editing?.area ?? '',
-      isDefault: editing?.isDefault ?? false,
-      type: state.type,
+      name: valueOf(AddressField.name).trim(),
+      details: valueOf(AddressField.details).trim(),
       phone: _phone.e164,
-      building: shown(AddressField.building) ?? '',
-      floor: shown(AddressField.floor) ?? '',
-      unit: shown(AddressField.unit) ?? '',
-      instructions: valueOf(AddressField.instructions).trim(),
+      city: state.city,
+      area: state.area,
+      notes: valueOf(AddressField.notes).trim(),
+      isDefault: state.isDefault,
     );
     emit(state.copyWith(errors: const {}, saved: address));
   }

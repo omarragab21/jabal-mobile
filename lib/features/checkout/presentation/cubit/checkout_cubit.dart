@@ -199,18 +199,25 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     );
   }
 
-  /// The place as one text: the address, its area, and who receives it.
+  /// The place as one text. A saved address reads like the website's order
+  /// ("شارع ..., عمّان، عبدون") followed by who receives it, which the mobile
+  /// order has no other field for.
   String _shippingAddress(DeliveryLocation location, Address? saved) {
-    final parts = <String>[location.details];
-    for (final extra in [saved?.area ?? '', saved?.city ?? '']) {
-      if (extra.isNotEmpty && !parts.any((p) => p.contains(extra))) {
-        parts.add(extra);
-      }
+    if (saved == null) {
+      return [
+        location.details,
+        location.label,
+      ].where((p) => p.isNotEmpty).toSet().join(' - ');
     }
-    parts.add(location.label);
-    final phone = saved?.phone ?? '';
-    if (phone.isNotEmpty) parts.add(phone);
-    return parts.where((p) => p.isNotEmpty).toSet().join(' - ');
+    final place = [
+      saved.details,
+      saved.cityLine,
+    ].where((p) => p.isNotEmpty).join(', ');
+    return [
+      place,
+      saved.name,
+      saved.phone,
+    ].where((p) => p.isNotEmpty).join(' - ');
   }
 
   Future<void> confirm() async {
@@ -218,7 +225,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     if (!state.canConfirm || address == null) return;
     final id = address.addressId;
     final saved = id == null ? null : _findAddress(id);
-    final notes = saved?.instructions.trim() ?? '';
+    final notes = saved?.notes.trim() ?? '';
     emit(state.copyWith(phase: OrderPhase.submitting));
     final result = await _placeOrder(
       PlaceOrderRequest(
@@ -227,6 +234,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
             OrderLineRequest(
               productId: item.product.id,
               quantity: item.quantity,
+              note: item.note.isEmpty ? null : item.note,
             ),
         ],
         shippingAddress: _shippingAddress(address, saved),

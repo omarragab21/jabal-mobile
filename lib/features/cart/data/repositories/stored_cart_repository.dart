@@ -7,8 +7,8 @@ import '../../../../core/utils/json_reader.dart';
 import '../../domain/entities/cart_line.dart';
 import '../../domain/repositories/cart_repository.dart';
 
-/// The cart kept on the device (the backend has no cart): only product ids and
-/// quantities, so names and prices are always the server's.
+/// The cart kept on the device (the backend has no cart): only product ids,
+/// quantities and notes, so names and prices are always the server's.
 class StoredCartRepository implements CartRepository {
   StoredCartRepository(this._storage);
 
@@ -33,6 +33,7 @@ class StoredCartRepository implements CartRepository {
           CartLine(
             productId: JsonReader.integer(item['id']),
             quantity: JsonReader.integer(item['quantity']),
+            note: JsonReader.string(item['note']),
           ),
     ];
   }
@@ -44,7 +45,11 @@ class StoredCartRepository implements CartRepository {
             StorageKeys.cart,
             jsonEncode([
               for (final line in lines)
-                {'id': line.productId, 'quantity': line.quantity},
+                {
+                  'id': line.productId,
+                  'quantity': line.quantity,
+                  if (line.note.isNotEmpty) 'note': line.note,
+                },
             ]),
           );
     await write;
@@ -88,7 +93,7 @@ class StoredCartRepository implements CartRepository {
     return _write([
       for (final line in lines)
         line.productId == productId
-            ? CartLine(productId: productId, quantity: line.quantity + quantity)
+            ? line.copyWith(quantity: line.quantity + quantity)
             : line,
       if (!exists) CartLine(productId: productId, quantity: quantity),
     ]);
@@ -98,11 +103,22 @@ class StoredCartRepository implements CartRepository {
   Future<void> setItemQuantity(int productId, int quantity) {
     assert(quantity > 0);
     final lines = _read();
-    final line = CartLine(productId: productId, quantity: quantity);
     final exists = lines.any((l) => l.productId == productId);
     return _write([
-      for (final old in lines) old.productId == productId ? line : old,
-      if (!exists) line,
+      for (final line in lines)
+        line.productId == productId ? line.copyWith(quantity: quantity) : line,
+      if (!exists) CartLine(productId: productId, quantity: quantity),
+    ]);
+  }
+
+  @override
+  Future<void> setItemNote(int productId, String note) async {
+    final lines = _read();
+    if (!lines.any((l) => l.productId == productId)) return;
+    final clean = CartLine.cleanNote(note);
+    await _write([
+      for (final line in lines)
+        line.productId == productId ? line.copyWith(note: clean) : line,
     ]);
   }
 

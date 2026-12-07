@@ -36,6 +36,8 @@ class SetDeliveryLocation {
   const SetDeliveryLocation(this._repository);
   final AddressRepository _repository;
 
-  Future<Result<void>> call(DeliveryLocation? location) =>
-      _repository.setDeliveryLocation(location);
+  Future<Result<void>> call(
+    DeliveryLocation? location, {
+    bool markDefault = true,
+  }) => _repository.setDeliveryLocation(location, markDefault: markDefault);
 }

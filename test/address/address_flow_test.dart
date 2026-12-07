@@ -10,10 +10,12 @@ import 'package:dr_jabel/features/address/presentation/widgets/hint_tooltip.dart
 import 'package:dr_jabel/features/address/presentation/widgets/place_search_bar.dart';
 import 'package:dr_jabel/features/address/presentation/widgets/sheet_frame.dart';
 import 'package:dr_jabel/features/home/presentation/widgets/home_search_field.dart';
+import 'package:dr_jabel/features/address/presentation/pages/address_details_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/address_form.dart';
 import '../helpers/fake_map.dart';
 import '../helpers/test_app.dart';
 
@@ -27,19 +29,24 @@ Future<void> _openSheet(WidgetTester tester, String headerText) async {
   await tester.pumpAndSettle();
 }
 
-/// Fills the address details form (a house) and saves it.
-Future<void> _saveDetails(
+/// Fills the address form with a valid address and saves it.
+Future<void> _saveAddress(
   WidgetTester tester,
   String saveLabel, {
-  String? name,
+  required String name,
+  String city = 'عمّان',
+  String area = 'عبدون',
+  String details = 'شارع الأمير هاشم، عمارة 12',
 }) async {
-  final fields = find.byType(TextField);
-  if (name != null) await tester.enterText(fields.at(0), name);
-  await tester.enterText(fields.at(1), '12'); // house number
-  await tester.enterText(fields.at(2), '0791234567'); // phone
-  await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(FilledButton, saveLabel));
-  await tester.pumpAndSettle();
+  await fillAddressForm(
+    tester,
+    name: name,
+    phone: '0791234567',
+    city: city,
+    area: area,
+    details: details,
+  );
+  await saveAddressForm(tester, saveLabel);
 }
 
 Future<void> _confirm(WidgetTester tester, String label) async {
@@ -165,29 +172,47 @@ void main() {
   testWidgets('add a new address -> saved, delivered to, listed in the sheet', (
     tester,
   ) async {
-    await pumpApp(tester, _session);
+    final server = FakeAddressRemote();
+    await pumpApp(tester, _session, addresses: server);
     await _openSheet(tester, 'أين تريد التوصيل؟');
     await tester.tap(find.widgetWithText(FilledButton, 'إضافة عنوان جديد'));
     await tester.pumpAndSettle();
-    expect(find.byType(MapPickerPage), findsOneWidget);
-    // adding is not searching: no keyboard
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
-      isFalse,
-    );
-
-    await _confirm(tester, 'تأكيد الموقع');
-    // the details form: named after its type until the customer types a name
-    expect(find.text('تفاصيل العنوان'), findsOneWidget);
-    expect(
-      tester.widget<TextField>(find.byType(TextField).first).controller?.text,
-      'البيت',
-    );
-    await _saveDetails(tester, 'حفظ العنوان', name: 'بيت العائلة');
+    // the website's form, straight away: no map step
     expect(find.byType(MapPickerPage), findsNothing);
-    // saved: the header names it and the hint is gone
+    expect(find.byType(AddressDetailsPage), findsOneWidget);
+    expect(find.text('اسم المستلم'), findsOneWidget);
+    expect(find.text('اختر المدينة'), findsOneWidget);
+
+    // the area is locked until a city is picked
+    await tester.tap(find.byKey(const ValueKey('address-area')));
+    await tester.pumpAndSettle();
+    expect(find.text('عبدون'), findsNothing);
+
+    // everything the website requires is told on the first try
+    await saveAddressForm(tester, 'حفظ العنوان');
+    expect(find.text('اسم المستلم مطلوب'), findsOneWidget);
+    expect(find.text('رقم الجوال مطلوب'), findsOneWidget);
+    expect(find.text('اختر المدينة'), findsNWidgets(2)); // hint + error
+    expect(find.text('اختر المنطقة'), findsNWidgets(2));
+    expect(find.text('العنوان بالتفصيل مطلوب'), findsOneWidget);
+    expect(server.records, isEmpty);
+
+    await _saveAddress(tester, 'حفظ العنوان', name: 'أوس أحمد');
+    expect(find.byType(AddressDetailsPage), findsNothing);
+    // sent exactly as the website sends it; the first address is the default
+    expect(server.records.single, {
+      'id': 1,
+      'name': 'أوس أحمد',
+      'phone_number': '+962791234567',
+      'city': 'عمّان، عبدون',
+      'area': 'عبدون',
+      'address': 'شارع الأمير هاشم، عمارة 12',
+      'notes': null,
+      'is_default': true,
+    });
+    // the header reads like the website's: "التوصيل إلى: عمّان"
     expect(
-      find.textContaining('بيت العائلة', findRichText: true),
+      find.textContaining('التوصيل إلى عمّان', findRichText: true),
       findsOneWidget,
     );
     expect(find.byType(HintTooltip), findsNothing);
@@ -196,30 +221,37 @@ void main() {
     await _openSheet(tester, 'التوصيل إلى');
     expect(find.text('عناوين التوصيل'), findsOneWidget);
     expect(find.byType(SheetRow), findsOneWidget);
-    expect(find.text('بيت العائلة'), findsOneWidget);
-    expect(find.textContaining('العبدلي، عمّان'), findsOneWidget);
+    expect(find.text('أوس أحمد'), findsOneWidget);
+    expect(
+      find.text('عمّان، عبدون - شارع الأمير هاشم، عمارة 12'),
+      findsOneWidget,
+    );
     expect(find.text('ابحث على الخريطة'), findsNothing);
 
-    // add a second one from the list, then switch back to the first
+    // add a second one from the list (it becomes the delivery place),
+    // then switch back to the first
     await tester.tap(find.widgetWithText(FilledButton, 'إضافة عنوان جديد'));
     await tester.pumpAndSettle();
-    FakeMapCanvas.moveTo(const GeoPoint(31.9632, 35.9189));
-    await tester.pumpAndSettle();
-    expect(find.text('مجمع البواب'), findsOneWidget);
-    await _confirm(tester, 'تأكيد الموقع');
-    await _saveDetails(tester, 'حفظ العنوان', name: 'المكتب الجديد');
+    await _saveAddress(
+      tester,
+      'حفظ العنوان',
+      name: 'المكتب',
+      city: 'إربد',
+      area: 'الحصن',
+      details: 'مجمع البواب',
+    );
     expect(
-      find.textContaining('المكتب الجديد', findRichText: true),
+      find.textContaining('التوصيل إلى إربد', findRichText: true),
       findsOneWidget,
     );
 
-    await _openSheet(tester, 'المكتب الجديد');
+    await _openSheet(tester, 'التوصيل إلى');
     expect(find.byType(SheetRow), findsNWidgets(2));
-    await tester.tap(find.text('بيت العائلة'));
+    await tester.tap(find.text('أوس أحمد'));
     await tester.pumpAndSettle();
     expect(find.byType(SheetRow), findsNothing); // sheet closed
     expect(
-      find.textContaining('بيت العائلة', findRichText: true),
+      find.textContaining('التوصيل إلى عمّان', findRichText: true),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -312,7 +344,7 @@ void main() {
     await pumpApp(tester, _session);
     final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
     await _openSheet(tester, 'أين تريد التوصيل؟');
-    await tester.tap(find.widgetWithText(FilledButton, 'إضافة عنوان جديد'));
+    await tester.tap(find.text('ابحث على الخريطة'));
     await tester.pumpAndSettle();
 
     // top bar 58pt: back arrow on the right, search field on the left
@@ -372,7 +404,7 @@ void main() {
     final rowCenter = tester.getCenter(row).dx;
     expect(tester.getCenter(icons.first).dx, lessThan(rowCenter)); // leading
     expect(tester.getCenter(icons.last).dx, greaterThan(rowCenter)); // chevron
-    await tester.tap(find.widgetWithText(FilledButton, 'Add a new address'));
+    await tester.tap(find.text('Search on the map'));
     await tester.pumpAndSettle();
 
     final arrow = find.descendant(
@@ -393,9 +425,29 @@ void main() {
     FakeMapCanvas.moveTo(const GeoPoint(31.9863, 35.9814));
     await tester.pumpAndSettle();
     await _confirm(tester, 'Confirm location');
-    await _saveDetails(tester, 'Save address');
     expect(
       find.textContaining('Deliver to', findRichText: true),
+      findsOneWidget,
+    );
+
+    // the address form in English: the website's labels, place names in
+    // English, and the Arabic names stored
+    await _openSheet(tester, 'Deliver to');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add a new address'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recipient Name'), findsOneWidget);
+    expect(find.text('Make this address the default'), findsOneWidget);
+    final name = tester.getTopLeft(find.text('Recipient Name')).dx;
+    expect(name, closeTo(16.w, 1)); // labels start on the left
+    await _saveAddress(
+      tester,
+      'Save address',
+      name: 'Aws',
+      city: 'Amman',
+      area: 'Abdoun',
+    );
+    expect(
+      find.textContaining('Deliver to Amman', findRichText: true),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -413,14 +465,32 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await tester.tap(
+        find.text(ar ? 'ابحث على الخريطة' : 'Search on the map'),
+      );
+      await tester.pumpAndSettle();
+      FakeMapCanvas.moveTo(_irbid);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      // and the address form, with every error shown
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PlaceSearchBar),
+          matching: find.byType(InkResponse),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openSheet(
+        tester,
+        ar ? 'أين تريد التوصيل؟' : 'Where do you want it delivered?',
+      );
+      await tester.tap(
         find.widgetWithText(
           FilledButton,
           ar ? 'إضافة عنوان جديد' : 'Add a new address',
         ),
       );
       await tester.pumpAndSettle();
-      FakeMapCanvas.moveTo(_irbid);
-      await tester.pumpAndSettle();
+      await saveAddressForm(tester, ar ? 'حفظ العنوان' : 'Save address');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     }

@@ -7,9 +7,11 @@ import '../../../../core/config/app_links.dart';
 import '../../../../core/sharing/share_link.dart';
 import '../../../../core/sharing/share_target.dart';
 import '../../../cart/domain/usecases/add_to_cart.dart';
+import '../../../cart/domain/usecases/cart_use_cases.dart';
 import '../../../cart/domain/usecases/update_cart_item.dart';
 import '../../../cart/domain/usecases/watch_cart_count.dart';
 import '../../domain/entities/product_details.dart';
+import '../../domain/entities/product_variant.dart';
 import '../../domain/usecases/get_product_details.dart';
 import '../product_details_args.dart';
 
@@ -78,11 +80,13 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
     required GetProductDetails getProductDetails,
     required AddToCart addToCart,
     required UpdateCartItem updateCartItem,
+    required ReplaceCartItem replaceCartItem,
     required WatchCartCount watchCartCount,
     required ShareLink shareLink,
   }) : _getProductDetails = getProductDetails,
        _addToCart = addToCart,
        _updateCartItem = updateCartItem,
+       _replaceCartItem = replaceCartItem,
        _shareLink = shareLink,
        super(ProductDetailsState(quantity: args.cartQuantity ?? 1)) {
     _cartSub = watchCartCount().listen(
@@ -94,18 +98,22 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
   final GetProductDetails _getProductDetails;
   final AddToCart _addToCart;
   final UpdateCartItem _updateCartItem;
+  final ReplaceCartItem _replaceCartItem;
   final ShareLink _shareLink;
   late final StreamSubscription<int> _cartSub;
 
   Future<void> load(String languageCode) async {
+    // Reading again (another language) keeps the version already chosen.
+    final id = state.product?.id ?? args.productId;
     emit(state.copyWith(status: ProductDetailsStatus.loading));
-    final result = await _getProductDetails(args.productId, languageCode);
+    final result = await _getProductDetails(id, languageCode);
     if (isClosed) return;
     result.when(
       success: (product) => emit(
         state.copyWith(
           status: ProductDetailsStatus.ready,
           product: product,
+          imageIndex: product.galleryIndexOf(product.id),
           // An edited line may exceed what is left in stock now.
           quantity: _clamp(state.quantity, product),
         ),
@@ -128,8 +136,45 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
     if (state.canDecrement) emit(state.copyWith(quantity: state.quantity - 1));
   }
 
+  /// Shows another version of the product: its price, stock and pictures.
+  void selectVariant(ProductVariant variant) {
+    final product = state.product;
+    if (product == null || state.submitting || variant.id == product.id) return;
+    final next = product.withVariant(variant);
+    emit(
+      state.copyWith(
+        product: next,
+        quantity: _clamp(state.quantity, next),
+        // The carousel goes to that version's pictures.
+        imageIndex: next.galleryIndexOf(variant.id),
+      ),
+    );
+  }
+
+  /// The carousel shows picture [index]; the version it belongs to becomes the
+  /// chosen one (price, stock) without moving the carousel.
   void selectImage(int index) {
-    if (index != state.imageIndex) emit(state.copyWith(imageIndex: index));
+    final product = state.product;
+    if (product == null || state.submitting) return;
+    final gallery = product.gallery;
+    if (index < 0 || index >= gallery.length) return;
+    final owner = gallery[index].variantId;
+    ProductVariant? variant;
+    for (final v in product.variants) {
+      if (v.id == owner && owner != product.id) variant = v;
+    }
+    if (variant == null) {
+      if (index != state.imageIndex) emit(state.copyWith(imageIndex: index));
+      return;
+    }
+    final next = product.withVariant(variant);
+    emit(
+      state.copyWith(
+        product: next,
+        quantity: _clamp(state.quantity, next),
+        imageIndex: index,
+      ),
+    );
   }
 
   /// Adds to the cart, or updates the cart line when the page was opened to
@@ -139,7 +184,14 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
     if (product == null || !product.inStock || state.submitting) return false;
     emit(state.copyWith(submitting: true));
     try {
-      if (args.isUpdate) {
+      if (args.isUpdate && product.id != args.productId) {
+        await _replaceCartItem(
+          oldId: args.productId,
+          newId: product.id,
+          quantity: state.quantity,
+          maxQuantity: product.maxQuantity,
+        );
+      } else if (args.isUpdate) {
         await _updateCartItem(product.id, state.quantity);
       } else {
         await _addToCart(product.id, quantity: state.quantity);
@@ -157,7 +209,7 @@ class ProductDetailsCubit extends Cubit<ProductDetailsState> {
   Future<ShareOutcome> share(ShareTarget target, String message) => _shareLink(
     target,
     message: message,
-    link: AppLinks.product(args.productId),
+    link: AppLinks.product(state.product?.id ?? args.productId),
   );
 
   @override

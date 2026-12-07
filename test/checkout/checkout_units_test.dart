@@ -67,6 +67,7 @@ void main() {
         promo: const PromoDiscount(code: 'x', amount: 1.25),
       );
       expect(p.tax, closeTo(2, 1e-9));
+      expect(p.taxRate, 10); // the label of the VAT row
       expect(p.total, closeTo(24, 1e-9));
     });
 

@@ -65,6 +65,8 @@ class HomeModule {
     ProductOpener? onOpenProduct,
     VoidCallback? onOpenSearch,
     Widget Function(Widget below)? deliveryHeaderBuilder,
+    Widget? belowBanner,
+    VoidCallback? onRefresh,
   }) => MultiBlocProvider(
     providers: [
       BlocProvider.value(value: _favorites),
@@ -83,6 +85,8 @@ class HomeModule {
       onOpenProduct: onOpenProduct,
       onOpenSearch: onOpenSearch,
       deliveryHeaderBuilder: deliveryHeaderBuilder,
+      belowBanner: belowBanner,
+      onRefresh: onRefresh,
     ),
   );
 

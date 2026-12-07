@@ -7,9 +7,10 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/order.dart';
 import '../formatters/orders_formatters.dart';
 
-/// Payment method and paid/unpaid chip, then the price breakdown.
-class OrderPaymentContent extends StatelessWidget {
-  const OrderPaymentContent({super.key, required this.order});
+/// The price breakdown, as the website's "order summary" card: products
+/// total, shipping and discount only when there is one, then the final total.
+class OrderSummaryContent extends StatelessWidget {
+  const OrderSummaryContent({super.key, required this.order});
 
   final Order order;
 
@@ -18,37 +19,66 @@ class OrderPaymentContent extends StatelessWidget {
     String t(String key) => 'orders.payment.$key'.tr(context: context);
     final currency = 'orders.currency'.tr(context: context);
     String money(double v) => '${OrdersFormatters.amount(v)} $currency';
-    final payment = order.payment;
-    final card = payment.method == PaymentMethod.card;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                card ? t('credit_card') : t('cash'),
-                style: AppTextStyles.textMdRegular.copyWith(
-                  color: AppColors.textDefault,
-                ),
-              ),
-            ),
-            _PaidChip(
-              paid: payment.paid,
-              label: t(payment.paid ? 'paid' : 'unpaid'),
-            ),
-          ],
-        ),
-        SizedBox(height: 16.h),
         _AmountRow(label: t('subtotal'), value: money(order.subtotal)),
-        _AmountRow(label: t('delivery_fee'), value: money(order.deliveryFee)),
-        _AmountRow(label: t('discounts'), value: money(order.discount)),
-        if (order.tax > 0) _AmountRow(label: t('tax'), value: money(order.tax)),
+        if (order.deliveryFee > 0)
+          _AmountRow(label: t('delivery_fee'), value: money(order.deliveryFee)),
+        if (order.discount > 0)
+          _AmountRow(
+            label: t('discounts'),
+            value: '- ${money(order.discount)}',
+          ),
         Padding(
           padding: EdgeInsets.symmetric(vertical: 8.h),
           child: const Divider(height: 1, color: AppColors.neutral200),
         ),
         _AmountRow(label: t('total'), value: money(order.total), bold: true),
+      ],
+    );
+  }
+}
+
+/// Payment method with the COD/CARD badge, and the paid/unpaid chip.
+class OrderPaymentContent extends StatelessWidget {
+  const OrderPaymentContent({super.key, required this.order});
+
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    String t(String key) => 'orders.payment.$key'.tr(context: context);
+    final payment = order.payment;
+    final card = payment.method == PaymentMethod.card;
+    return Row(
+      children: [
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+          decoration: BoxDecoration(
+            color: AppColors.neutral200,
+            borderRadius: BorderRadius.circular(4.r),
+          ),
+          child: Text(
+            card ? 'CARD' : 'COD',
+            style: AppTextStyles.textSmRegular.copyWith(
+              color: AppColors.textDefault,
+            ),
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Expanded(
+          child: Text(
+            card ? t('credit_card') : t('cash'),
+            style: AppTextStyles.textMdRegular.copyWith(
+              color: AppColors.textDefault,
+            ),
+          ),
+        ),
+        _PaidChip(
+          paid: payment.paid,
+          label: t(payment.paid ? 'paid' : 'unpaid'),
+        ),
       ],
     );
   }

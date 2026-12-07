@@ -12,6 +12,7 @@ abstract interface class ProfileRemoteDataSource {
     String? name,
     String? email,
     String? phone,
+    DateTime? birthDate,
   });
 }
 
@@ -34,10 +35,16 @@ class ApiProfileRemoteDataSource implements ProfileRemoteDataSource {
     String? name,
     String? email,
     String? phone,
+    DateTime? birthDate,
   }) async => _user(
     await _client.post(
       _path,
-      data: {'name': ?name, 'email': ?email, 'phone_number': ?phone},
+      data: {
+        'name': ?name,
+        'email': ?email,
+        'phone_number': ?phone,
+        if (birthDate != null) 'birth_date': AuthUserModel.formatDay(birthDate),
+      },
     ),
   );
 }

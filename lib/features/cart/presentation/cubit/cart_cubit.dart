@@ -31,16 +31,19 @@ class CartCubit extends Cubit<CartState> {
     required GetCart getCart,
     required UpdateCartItem updateItem,
     required RemoveFromCart removeItem,
+    required SetCartItemNote setNote,
   }) : _watchLines = watchLines,
        _getCart = getCart,
        _updateItem = updateItem,
        _removeItem = removeItem,
+       _setNote = setNote,
        super(const CartState());
 
   final WatchCartLines _watchLines;
   final GetCart _getCart;
   final UpdateCartItem _updateItem;
   final RemoveFromCart _removeItem;
+  final SetCartItemNote _setNote;
 
   StreamSubscription<List<CartLine>>? _subscription;
   List<CartLine> _lines = const [];
@@ -104,6 +107,10 @@ class CartCubit extends Cubit<CartState> {
   Future<void> decrement(CartItem item) => item.quantity > 1
       ? _updateItem(item.product.id, item.quantity - 1)
       : _removeItem(item.product.id);
+
+  /// Saves what the customer wrote for [item]; empty removes the note.
+  Future<void> setNote(CartItem item, String note) =>
+      _setNote(item.product.id, note);
 
   Future<void> remove(CartItem item) => _removeItem(item.product.id);
 

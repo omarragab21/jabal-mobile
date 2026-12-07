@@ -5,27 +5,15 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/order.dart';
-import '../../domain/entities/order_status.dart';
 import '../formatters/orders_formatters.dart';
 import 'order_status_chip.dart';
 
-/// Top card of the details page: status, what it means now, the order number
-/// and when it was placed.
+/// Top card of the details page: the order number, when it was placed and its
+/// status badge.
 class OrderStatusBanner extends StatelessWidget {
   const OrderStatusBanner({super.key, required this.order});
 
   final Order order;
-
-  String _message(BuildContext context) {
-    final key = switch (order.status) {
-      OrderStatus.pendingApproval => 'pending_approval',
-      OrderStatus.inPreparation => 'in_preparation',
-      OrderStatus.onTheWay => 'on_the_way',
-      OrderStatus.delivered => 'delivered',
-      OrderStatus.cancelled => 'cancelled',
-    };
-    return 'orders.banner.$key'.tr(context: context);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,15 +27,7 @@ class OrderStatusBanner extends StatelessWidget {
       ),
       child: Column(
         children: [
-          OrderStatusChip(status: order.status),
-          SizedBox(height: 12.h),
-          Text(
-            _message(context),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.textMdBold.copyWith(
-              color: AppColors.textDefault,
-            ),
-          ),
+          OrderStatusChip(status: order.status, solid: true),
           SizedBox(height: 12.h),
           Text(
             order.number,

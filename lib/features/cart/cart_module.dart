@@ -31,6 +31,7 @@ class CartModule {
 
   /// Used by the product page when editing a cart line.
   UpdateCartItem get updateCartItem => UpdateCartItem(_repository);
+  ReplaceCartItem get replaceCartItem => ReplaceCartItem(_repository);
 
   /// The rows, live (checkout reads the cart through these).
   WatchCartLines get watchCartLines => WatchCartLines(_repository);
@@ -56,6 +57,7 @@ class CartModule {
       getCart: getCart,
       updateItem: updateCartItem,
       removeItem: RemoveFromCart(_repository),
+      setNote: SetCartItemNote(_repository),
     ),
     child: CartPage(
       onDiscoverProducts: onDiscoverProducts,

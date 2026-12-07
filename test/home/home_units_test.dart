@@ -1,3 +1,5 @@
+import '../fakes/fake_api_client.dart';
+import 'package:dr_jabel/features/home/data/datasources/api_home_remote_data_source.dart';
 import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/core/error/failures.dart';
@@ -15,6 +17,7 @@ import 'package:dr_jabel/features/home/data/models/product_model.dart';
 import 'package:dr_jabel/features/home/data/repositories/home_repository_impl.dart';
 import 'package:dr_jabel/features/home/domain/entities/category_page_data.dart';
 import 'package:dr_jabel/features/home/domain/entities/home_data.dart';
+import 'package:dr_jabel/features/home/domain/entities/news_item.dart';
 import 'package:dr_jabel/features/home/domain/entities/product.dart';
 import 'package:dr_jabel/features/home/domain/entities/support_contact.dart';
 import 'package:dr_jabel/features/home/domain/usecases/contact_support.dart';
@@ -177,31 +180,139 @@ void main() {
     });
   });
 
-  group('NewsItemModel', () {
-    const setting = [
-      {'id': 'a', 'text_ar': 'خبر', 'text_en': 'News', 'is_active': true},
-      {'id': 'b', 'text_ar': 'متوقف', 'text_en': 'Off', 'is_active': false},
-      {'id': 'c', 'text_ar': 'عربي فقط', 'text_en': '', 'is_active': 1},
-      {'id': 'd', 'text_ar': '  ', 'text_en': null},
-    ];
-
-    test('keeps active, non-empty items in the language', () {
-      final ar = NewsItemModel.listFromSetting(setting, 'ar');
-      expect(ar.map((n) => n.text), ['خبر', 'عربي فقط']);
-      final en = NewsItemModel.listFromSetting(setting, 'en');
-      expect(en.map((n) => n.text), ['News', 'عربي فقط']);
+  group('news from the API', () {
+    test('asks /v1/mobile/blogs, not the settings', () async {
+      final client = FakeApiClient(
+        (_) => {
+          'data': [
+            {'id': 1, 'slug': 'khabar', 'title_ar': 'خبر'},
+          ],
+        },
+      );
+      final news = await ApiHomeRemoteDataSource(client).fetchNews('ar');
+      expect(client.calls.single.path, '/v1/mobile/blogs');
+      expect(news.single.localize('ar').title, 'خبر');
     });
 
-    test('accepts a JSON string and rejects garbage', () {
+    test('404 (the backend has no blogs yet): no news, no error', () async {
+      final client = FakeApiClient((_) => throw const NotFoundException());
+      expect(await ApiHomeRemoteDataSource(client).fetchNews('ar'), isEmpty);
+    });
+
+    test('any other failure still fails', () async {
+      final client = FakeApiClient((_) => throw const NetworkException());
       expect(
-        NewsItemModel.listFromSetting(
-          '[{"text_ar":"خبر","text_en":"News"}]',
-          'en',
-        ).single.text,
-        'News',
+        ApiHomeRemoteDataSource(client).fetchNews('ar'),
+        throwsA(isA<NetworkException>()),
       );
-      expect(NewsItemModel.listFromSetting('not json', 'ar'), isEmpty);
-      expect(NewsItemModel.listFromSetting(null, 'ar'), isEmpty);
+    });
+  });
+
+  group('NewsItemModel (the website blog model)', () {
+    Map<String, dynamic> post(String id, Map<String, dynamic> extra) => {
+      'id': id,
+      'slug': 's-$id',
+      'status': 'published',
+      'title_ar': 'عنوان',
+      'title_en': 'Title',
+      ...extra,
+    };
+
+    test('normalizes a post like normalizePost', () {
+      final item = NewsItemModel.fromJson({
+        'id': 7,
+        'slug': '  hello ',
+        'status': 'weird',
+        'published_at': '2026-12-02T10:00:00Z',
+        'cover_image_url': 'https://x.test/a.jpg',
+        'title_ar': ' خبر ',
+        'content_ar': '<p>a</p>',
+      });
+      expect(item.id, '7');
+      expect(item.slug, 'hello');
+      expect(item.published, isTrue);
+      expect(item.publishedAt, '2026-12-02');
+      expect(item.coverImage, 'https://x.test/a.jpg');
+      expect(item.titleAr, 'خبر');
+      expect(item.titleEn, '');
+      expect(NewsItemModel.fromJson({'status': 'draft'}).published, isFalse);
+      // an unsafe cover_image is not replaced by cover_image_url (as on the web)
+      expect(
+        NewsItemModel.fromJson({
+          'cover_image': 'javascript:alert(1)',
+          'cover_image_url': 'https://x.test/a.jpg',
+        }).coverImage,
+        '',
+      );
+      expect(
+        NewsItemModel.fromJson({'cover_image': '//evil.test/x'}).coverImage,
+        '',
+      );
+      expect(
+        NewsItemModel.fromJson({'cover_image': '/storage/a.jpg'}).coverImage,
+        '/storage/a.jpg',
+      );
+      expect(NewsItemModel.fromJson({'published_at': 'soon'}).publishedAt, '');
+    });
+
+    test(
+      'publishedList: published, with id+slug, not future, newest first',
+      () {
+        final list = NewsItemModel.publishedList([
+          post('old', {'published_at': '2026-01-01'}),
+          post('new', {'published_at': '2026-12-01'}),
+          post('draft', {'status': 'draft'}),
+          post('future', {'published_at': '2027-01-01'}),
+          post('noslug', {'slug': ''}),
+          {'slug': 'no-id', 'title_ar': 'x'},
+          post('undated', {}),
+        ], today: '2026-12-06');
+        expect(list.map((p) => p.id), ['new', 'old', 'undated']);
+      },
+    );
+
+    test('garbage gives no news', () {
+      expect(NewsItemModel.publishedList('not a list'), isEmpty);
+      expect(NewsItemModel.publishedList(null), isEmpty);
+    });
+
+    test('localize picks the language and falls back', () {
+      const both = NewsItem(
+        id: '1',
+        titleAr: 'عربي',
+        titleEn: 'English',
+        excerptAr: 'مقتطف',
+        contentAr: '<p>مرحبا</p>',
+      );
+      final ar = both.localize('ar');
+      expect(ar.title, 'عربي');
+      expect(ar.excerpt, 'مقتطف');
+      expect(ar.fallback, isFalse);
+      final en = both.localize('en');
+      expect(en.title, 'English');
+      expect(en.excerpt, 'مقتطف'); // no English excerpt
+      expect(en.content, '<p>مرحبا</p>');
+      expect(en.contentLang, 'ar');
+      expect(en.fallback, isTrue);
+
+      const englishOnly = NewsItem(id: '2', contentEn: '<p>Hi</p>');
+      final arReader = englishOnly.localize('ar');
+      expect(arReader.contentLang, 'en');
+      expect(arReader.fallback, isTrue);
+      expect(englishOnly.localize('en').fallback, isFalse);
+    });
+
+    test('reading minutes, html text, date', () {
+      expect(NewsItem.htmlText('<p>a&nbsp;b</p><p>c &amp; d</p>'), 'a b c & d');
+      expect(NewsItem.readingMinutes(''), 1);
+      expect(
+        NewsItem.readingMinutes('<p>${List.filled(450, 'w').join(' ')}</p>'),
+        2,
+      );
+      expect(NewsItem.formatDate('2026-12-02', 'en'), '2 December 2026');
+      expect(NewsItem.formatDate('2026-12-02', 'ar'), '2 ديسمبر 2026');
+      expect(NewsItem.formatDate('2026-13-02', 'en'), '');
+      expect(NewsItem.formatDate('', 'ar'), '');
     });
   });
 
@@ -234,7 +345,7 @@ void main() {
     test('home: news, banners, categories, sections', () async {
       final result = await repository.getHome('ar');
       final data = (result as Success<HomeData>).data;
-      expect(data.news, hasLength(5)); // the switched-off item is gone
+      expect(data.news, hasLength(2)); // the draft is gone
       expect(data.banners.map((b) => b.order), [1, 2]);
       expect(data.categories, hasLength(8));
       expect(data.sections, hasLength(8));

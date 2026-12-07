@@ -1,5 +1,19 @@
 import 'package:equatable/equatable.dart';
 
+import 'product_variant.dart';
+import 'variant_picker.dart';
+
+/// One picture of the product's gallery and the version it belongs to.
+class GalleryImage extends Equatable {
+  const GalleryImage({required this.url, required this.variantId});
+
+  final String url;
+  final int variantId;
+
+  @override
+  List<Object?> get props => [url, variantId];
+}
+
 /// A product as its own page shows it: every picture, the description and how
 /// many people are looking at it. Texts are already in the language the data
 /// was requested in.
@@ -16,6 +30,7 @@ class ProductDetails extends Equatable {
     this.viewersNow = 0,
     this.stock = 0,
     this.isActive = true,
+    this.variants = const [],
   }) : assert(price >= 0 && finalPrice >= 0);
 
   final int id;
@@ -37,6 +52,68 @@ class ProductDetails extends Equatable {
   final int viewersNow;
   final int stock;
   final bool isActive;
+
+  /// Every version of this product, this one included. Empty or one entry when
+  /// there is nothing to choose.
+  final List<ProductVariant> variants;
+
+  /// Every picture of every version, one after the other (a picture shared by
+  /// several versions appears once, under the first). Without versions'
+  /// pictures it is just [images].
+  List<GalleryImage> get gallery {
+    final seen = <String>{};
+    final all = <GalleryImage>[];
+    for (final v in variants) {
+      for (final url in v.images) {
+        if (seen.add(url)) all.add(GalleryImage(url: url, variantId: v.id));
+      }
+    }
+    if (all.isEmpty) {
+      return [for (final url in images) GalleryImage(url: url, variantId: id)];
+    }
+    // The shown pictures that no version lists still belong to this one.
+    for (final url in images) {
+      if (seen.add(url)) all.add(GalleryImage(url: url, variantId: id));
+    }
+    return all;
+  }
+
+  /// Where the first picture of version [variantId] sits in [gallery]; 0 when
+  /// it has none.
+  int galleryIndexOf(int variantId) {
+    final i = gallery.indexWhere((g) => g.variantId == variantId);
+    return i < 0 ? 0 : i;
+  }
+
+  ProductVariant? get selectedVariant {
+    for (final v in variants) {
+      if (v.id == id) return v;
+    }
+    return null;
+  }
+
+  /// The option groups to show; empty when there is nothing to choose.
+  List<VariantGroup> get variantChoices {
+    final current = selectedVariant;
+    return current == null ? const [] : variantGroups(variants, current);
+  }
+
+  /// The same product as its version [v]: id, price, stock and pictures are
+  /// the version's. A version without pictures keeps the ones shown.
+  ProductDetails withVariant(ProductVariant v) => ProductDetails(
+    id: v.id,
+    name: name,
+    categoryId: categoryId,
+    categoryName: categoryName,
+    price: v.price,
+    finalPrice: v.finalPrice,
+    description: description,
+    images: v.images.isEmpty ? images : v.images,
+    viewersNow: viewersNow,
+    stock: v.stock,
+    isActive: v.isActive,
+    variants: variants,
+  );
 
   bool get hasDiscount => finalPrice < price;
 
@@ -61,5 +138,6 @@ class ProductDetails extends Equatable {
     viewersNow,
     stock,
     isActive,
+    variants,
   ];
 }

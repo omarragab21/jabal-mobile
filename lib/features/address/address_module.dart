@@ -22,9 +22,7 @@ import '../../core/widgets/app_confirm_dialog.dart';
 import '../auth/domain/validators/phone_number_validator.dart';
 import '../auth/presentation/auth_messages.dart';
 import 'domain/entities/address.dart';
-import 'domain/entities/address_type.dart';
 import 'domain/validators/address_form_validators.dart';
-import 'domain/entities/delivery_location.dart';
 import 'domain/entities/geo_point.dart';
 import 'domain/repositories/address_repository.dart';
 import 'domain/repositories/delivery_area_repository.dart';
@@ -43,15 +41,6 @@ import 'presentation/widgets/address_list_sheet.dart';
 import 'presentation/widgets/delivery_header.dart';
 import 'presentation/widgets/delivery_options_sheet.dart';
 import 'presentation/widgets/map_canvas.dart';
-
-/// What the map page does with the place the customer confirmed.
-enum MapPurpose {
-  /// Deliver to the place without saving it.
-  browse,
-
-  /// Save the place as a new address and deliver to it.
-  saveNew,
-}
 
 /// The delivery address feature: the home header line, the address sheets,
 /// and the map page. It talks to Google Places by default; pass other data
@@ -154,8 +143,9 @@ class AddressModule {
               action();
             }
 
+            // Added from here, the new address is where the order goes.
             void addNew() =>
-                closeThen(() => _openMap(navigator, MapPurpose.saveNew));
+                closeThen(() => _openForm(navigator, select: true));
             if (state.addresses.isNotEmpty) {
               return AddressListSheet(
                 addresses: state.addresses,
@@ -179,9 +169,8 @@ class AddressModule {
                 ),
                 _ => 'address.location_failed'.tr(context: sheetContext),
               },
-              onSearchOnMap: () => closeThen(
-                () => _openMap(navigator, MapPurpose.browse, focusSearch: true),
-              ),
+              onSearchOnMap: () =>
+                  closeThen(() => _openMap(navigator, focusSearch: true)),
               onUseCurrentLocation: () async {
                 await _cubit.useCurrentLocation(
                   sheetContext.locale.languageCode,
@@ -199,11 +188,8 @@ class AddressModule {
     );
   }
 
-  Future<void> _openMap(
-    NavigatorState navigator,
-    MapPurpose purpose, {
-    bool focusSearch = false,
-  }) {
+  /// The map: delivers to the confirmed place without saving it.
+  Future<void> _openMap(NavigatorState navigator, {bool focusSearch = false}) {
     final start =
         _cubit.state.selection?.point ??
         const GeoPoint(MapsConfig.defaultLatitude, MapsConfig.defaultLongitude);
@@ -223,14 +209,8 @@ class AddressModule {
               mapBuilder: _mapBuilder,
               focusSearch: focusSearch,
               onConfirmed: (location) {
-                switch (purpose) {
-                  case MapPurpose.browse:
-                    Navigator.pop(pageContext);
-                    _cubit.selectLocation(location);
-                  case MapPurpose.saveNew:
-                    // Where it is is chosen; now what it is called.
-                    _openDetails(Navigator.of(pageContext), location);
-                }
+                Navigator.pop(pageContext);
+                _cubit.selectLocation(location);
               },
             ),
           ),
@@ -239,28 +219,28 @@ class AddressModule {
     );
   }
 
-  /// The details form of a new address (or of [editing]). Saving closes the
-  /// form and the map page under it, and makes the address the delivery place.
-  Future<void> _openDetails(
-    NavigatorState navigator,
-    DeliveryLocation location, {
+  /// The address form, the website's: a new address, or [editing]. [select]
+  /// makes the new address the delivery place. Saving closes the form.
+  Future<void> _openForm(
+    NavigatorState navigator, {
     Address? editing,
+    bool select = false,
   }) => navigator.push<void>(
     MaterialPageRoute(
       builder: (_) => BlocProvider(
         create: (_) => AddressFormCubit(
-          location: location,
           editing: editing,
+          // The first address is the default one; the server makes it so too.
+          makeDefault: _cubit.state.addresses.isEmpty,
           validators: _formValidators,
           phoneValidator: _phoneValidator,
           newId: _newId,
-          defaultTitle: (type) => _defaultTitle(navigator.context, type),
         ),
         child: Builder(
           builder: (pageContext) => AddressDetailsPage(
             onSaved: (address) async {
               final form = pageContext.read<AddressFormCubit>();
-              final failure = editing == null
+              final failure = select
                   ? await _cubit.saveAndSelect(address)
                   : await _cubit.saveAddress(address);
               if (!pageContext.mounted) return;
@@ -270,8 +250,6 @@ class AddressModule {
                 return;
               }
               navigator.pop();
-              // A new address also leaves the map page under the form.
-              if (editing == null) navigator.pop();
             },
             onDelete: editing == null
                 ? null
@@ -281,9 +259,6 @@ class AddressModule {
       ),
     ),
   );
-
-  String _defaultTitle(BuildContext context, AddressType type) =>
-      'address.form.default_${type.name}'.tr(context: context);
 
   Future<bool> _confirmDelete(BuildContext context, Address address) async {
     String t(String key) => 'address.form.$key'.tr(context: context);
@@ -316,12 +291,8 @@ class AddressModule {
         builder: (_) => BlocProvider.value(
           value: _cubit,
           child: AddressesPage(
-            onAdd: () => _openMap(navigator, MapPurpose.saveNew),
-            onEdit: (address) => _openDetails(
-              navigator,
-              DeliveryLocation.saved(address),
-              editing: address,
-            ),
+            onAdd: () => _openForm(navigator),
+            onEdit: (address) => _openForm(navigator, editing: address),
           ),
         ),
       ),

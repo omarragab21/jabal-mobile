@@ -1,101 +1,77 @@
 import 'package:equatable/equatable.dart';
 
-import 'address_type.dart';
-import 'geo_point.dart';
+import 'jordan_places.dart';
 
-/// A delivery address the customer saved.
+/// A delivery address the customer saved. It holds exactly what the website's
+/// address form holds, so the same record reads the same on both.
 class Address extends Equatable {
   const Address({
     required this.id,
-    required this.title,
+    required this.name,
     required this.details,
-    this.point,
-    this.type = AddressType.other,
     this.phone = '',
-    this.building = '',
-    this.floor = '',
-    this.unit = '',
-    this.instructions = '',
     this.city = '',
     this.area = '',
+    this.notes = '',
     this.isDefault = false,
   });
 
   final String id;
 
-  /// What the customer calls it: "My Home", "المكتب".
-  final String title;
+  /// Who receives the order ("اسم المستلم").
+  final String name;
 
-  /// Street and area: "32, سهيل بن عمرو, طبربور".
+  /// The address in detail: street, building number, apartment.
   final String details;
 
-  /// Where it is on the map; null for an address saved on another device
-  /// (the server keeps no coordinates).
-  final GeoPoint? point;
-  final AddressType type;
+  /// International form: `+962791234567`.
   final String phone;
 
-  /// Where exactly, by type: the building name (apartment, office) or a
-  /// description of the place (other).
-  final String building;
-  final String floor;
-
-  /// The house, apartment or office number.
-  final String unit;
-
-  /// Notes for the courier.
-  final String instructions;
-
+  /// One of [JordanPlaces.cities] for an address saved by the app or the
+  /// website; an older address may hold anything.
   final String city;
+
+  /// One of the [city]'s areas.
   final String area;
 
-  /// The server's primary address.
+  /// Delivery notes for the courier.
+  final String notes;
+
+  /// The server's default address.
   final bool isDefault;
+
+  /// "عمّان، عبدون": the city line the website shows.
+  String get cityLine => JordanPlaces.joinCityArea(city, area);
 
   Address copyWith({
     String? id,
-    String? title,
+    String? name,
     String? details,
-    GeoPoint? point,
-    AddressType? type,
     String? phone,
-    String? building,
-    String? floor,
-    String? unit,
-    String? instructions,
     String? city,
     String? area,
+    String? notes,
     bool? isDefault,
   }) => Address(
     id: id ?? this.id,
-    title: title ?? this.title,
+    name: name ?? this.name,
     details: details ?? this.details,
-    point: point ?? this.point,
-    type: type ?? this.type,
     phone: phone ?? this.phone,
-    building: building ?? this.building,
-    floor: floor ?? this.floor,
-    unit: unit ?? this.unit,
-    instructions: instructions ?? this.instructions,
     city: city ?? this.city,
     area: area ?? this.area,
+    notes: notes ?? this.notes,
     isDefault: isDefault ?? this.isDefault,
   );
 
   @override
   List<Object?> get props => [
     id,
-    title,
+    name,
     details,
-    point,
-    type,
     phone,
-    building,
-    floor,
-    unit,
-    instructions,
     city,
     area,
+    notes,
     isDefault,
   ];
 }

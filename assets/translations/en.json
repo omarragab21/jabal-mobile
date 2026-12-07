@@ -130,20 +130,22 @@
     "card_nickname": {
       "tooLong": "The nickname is too long (max {max} characters)"
     },
-    "address_title": {
-      "required": "The address name is required",
+    "address_name": {
+      "required": "The recipient name is required",
       "tooShort": "The name is too short",
       "tooLong": "The name is too long"
     },
-    "address_place": {
-      "required": "This field is required",
+    "address_city": {
+      "required": "Choose a city"
+    },
+    "address_area": {
+      "required": "Choose a region"
+    },
+    "address_details": {
+      "required": "The detailed address is required",
       "tooLong": "The text is too long"
     },
-    "address_number": {
-      "required": "This field is required",
-      "tooLong": "The value is too long"
-    },
-    "address_instructions": {
+    "address_notes": {
       "tooLong": "The notes are too long"
     }
   },
@@ -209,25 +211,20 @@
     "location_disabled": "Location services are off. Turn them on in the device settings",
     "location_failed": "Could not get your current location",
     "form": {
-      "title": "Address details",
-      "apartment": "Apartment",
-      "house": "House",
-      "office": "Office",
-      "other": "Other",
-      "name": "Address name",
-      "name_hint": "e.g. My Home",
-      "default_apartment": "My Apartment",
-      "default_house": "My Home",
-      "default_office": "Office",
-      "default_other": "Other",
-      "building": "Building name",
-      "floor": "Floor",
-      "apartment_number": "Apartment number",
-      "house_number": "House number",
-      "office_number": "Office number",
-      "place": "Describe the place",
-      "instructions": "Notes for the courier (optional)",
-      "instructions_hint": "e.g. The bell is broken, call me",
+      "add_title": "Add New Address",
+      "edit_title": "Edit Address",
+      "recipient_name": "Recipient Name",
+      "recipient_name_hint": "Enter recipient name",
+      "phone": "Mobile number",
+      "city": "City",
+      "choose_city": "Choose city",
+      "area": "Region",
+      "choose_area": "Select region",
+      "details": "Detailed address (street, building number, apartment)",
+      "details_hint": "Write your address details here to make delivery easier...",
+      "notes": "Delivery notes (optional)",
+      "notes_hint": "Example: Please call before arrival",
+      "make_default": "Make this address the default",
       "save": "Save address",
       "delete": "Delete address",
       "delete_title": "Are you sure you want to delete the address?",
@@ -236,7 +233,8 @@
       "cancel": "Cancel"
     },
     "no_addresses": "No saved addresses yet. Add one for faster delivery",
-    "current": "Current"
+    "current": "Current",
+    "default": "Default address"
   },
   "sections": {
     "error": "Could not load the sections",
@@ -258,13 +256,13 @@
     "not_set": "Not set",
     "edit_name": "Edit name",
     "edit_email": "Edit e-mail",
+    "edit_birth_date": "Edit birth date",
     "edit_phone": "Edit mobile number",
     "save": "Save",
     "send_code": "Send code",
     "code_sent": "A 4-digit code was sent to {phone}",
     "phone_same": "This is already your mobile number",
-    "save_failed": "Could not save your changes, try again",
-    "member_since": "Member since"
+    "save_failed": "Could not save your changes, try again"
   },
   "cards": {
     "title": "Payment cards",
@@ -341,18 +339,17 @@
     "help": "Help",
     "products": "Products",
     "status": {
-      "pending_approval": "Under review",
-      "in_preparation": "Preparing",
-      "on_the_way": "On the way",
-      "delivered": "Delivered",
-      "cancelled": "Cancelled"
-    },
-    "banner": {
-      "pending_approval": "Waiting for your order to be approved",
-      "in_preparation": "We are preparing your order",
-      "on_the_way": "The courier is on the way to you",
-      "delivered": "Your order has arrived, we wish you happy moments!",
-      "cancelled": "This order was cancelled"
+      "pending": "Under review",
+      "confirmed": "Order confirmed",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "in_transit": "On the way",
+      "shipping": "Out for delivery",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "failed": "Order failed",
+      "returned": "Returned",
+      "refunded": "Refunded"
     },
     "recipient": {
       "title": "Delivery details",
@@ -360,25 +357,26 @@
       "notes": "Notes"
     },
     "payment": {
-      "title": "Payment summary",
+      "title": "Payment method",
       "credit_card": "Credit card",
       "cash": "Cash on delivery",
       "paid": "Paid",
       "unpaid": "Unpaid",
-      "subtotal": "Subtotal",
-      "delivery_fee": "Delivery fee",
+      "subtotal": "Products total",
+      "delivery_fee": "Shipping fees",
       "discounts": "Discounts",
-      "total": "Total amount",
-      "tax": "Tax"
+      "total": "Final total"
     },
     "timeline": {
-      "title": "Order progress",
+      "title": "Order Tracking",
       "received": "Order received",
-      "awaiting_store": "Waiting for store approval",
-      "preparing": "Preparing the order",
-      "handed_to_courier": "Handed to the delivery courier",
-      "delivered": "Delivered",
-      "cancelled": "Order cancelled"
+      "confirmed": "Order confirmed",
+      "processing": "Order prepared",
+      "shipped": "Shipped",
+      "in_transit": "On the way",
+      "delivered": "Received",
+      "not_started": "Not started yet",
+      "transit_note": "Your order is on its way to you"
     },
     "empty_current": {
       "title": "No orders yet",
@@ -389,9 +387,21 @@
       "title": "No previous orders",
       "message": "All the orders you have sent will show up here",
       "action": "Browse products"
-    }
+    },
+    "active": {
+      "store_name": "Dr Jabal",
+      "order_number": "Order number"
+    },
+    "summary": {
+      "title": "Order summary"
+    },
+    "cancellation_reason": "Reason for cancellation",
+    "cancellation_reason_empty": "No reason was given for cancelling this order."
   },
   "product_details": {
+    "standard_option": "Standard",
+    "low_stock": "Only {count} left",
+    "unavailable_option": "Out of stock",
     "viewers_now": "viewing now",
     "details_title": "Product details",
     "add_to_cart": "Add to cart",
@@ -411,6 +421,11 @@
     "share_message": "Check out {name} on the Dr Jabal app"
   },
   "cart": {
+    "add_note": "Add a note for this product",
+    "edit_note": "Edit",
+    "note_title": "Product note",
+    "note_hint": "Write anything about this product",
+    "save_note": "Save note",
     "items_count": "Products: {count}",
     "add_more": "Add more",
     "subtotal": "Subtotal",
@@ -424,6 +439,7 @@
     "increase": "Increase quantity"
   },
   "checkout": {
+    "item_note": "Note: {note}",
     "delivery_address": "Delivery address",
     "choose_address": "Choose a delivery address",
     "order_summary": "Order summary",
@@ -438,13 +454,14 @@
     "cash": "Cash on delivery",
     "payment_summary": "Payment summary",
     "subtotal": "Subtotal",
-    "savings": "You save",
-    "discounts": "Discounts",
-    "delivery_fee": "Delivery fee",
-    "total": "Total amount",
-    "savings_info": "Everything you saved thanks to the discounts on the products.",
-    "discounts_info": "Discounts are applied automatically according to the available offers",
-    "delivery_fee_info": "The delivery fee is set by the store, and is free above its threshold",
+    "discount": "Discount",
+    "vat_label": "VAT ({rate}%)",
+    "vat_title": "VAT",
+    "shipping_fees": "Shipping & Delivery",
+    "total": "Total",
+    "discount_info": "The amount taken off by the discount code you entered. VAT is calculated after it is deducted from the products' total.",
+    "vat_info": "A tax charged on the products' value after the discount, at the rate set by the store, and added to the total.",
+    "shipping_fees_info": "The cost of delivering your order to your address, as set by the store. It is waived when your purchases reach the free-delivery threshold.",
     "got_it": "Got it",
     "confirm_order": "Confirm order",
     "terms_prefix": "By continuing you agree to the",
@@ -455,8 +472,7 @@
     "placed_message": "Thank you! Your order was sent and we will deliver it soon.",
     "back_home": "Back to home",
     "order_failed": "Could not complete the order, try again",
-    "load_failed": "Could not load the checkout",
-    "tax": "Tax"
+    "load_failed": "Could not load the checkout"
   },
   "search": {
     "hint": "Search for a product ...",

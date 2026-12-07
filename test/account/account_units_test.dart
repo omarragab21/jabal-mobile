@@ -4,9 +4,6 @@ import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/utils/result.dart';
 import 'package:dr_jabel/core/validation/validation_error.dart';
 import 'package:dr_jabel/features/address/domain/entities/address.dart';
-import 'package:dr_jabel/features/address/domain/entities/address_type.dart';
-import 'package:dr_jabel/features/address/domain/entities/delivery_location.dart';
-import 'package:dr_jabel/features/address/domain/entities/geo_point.dart';
 import 'package:dr_jabel/features/address/domain/validators/address_form_validators.dart';
 import 'package:dr_jabel/features/address/presentation/cubit/address_form_cubit.dart';
 import 'package:dr_jabel/features/auth/data/validators/lib_phone_number_validator.dart';
@@ -208,156 +205,143 @@ void main() {
   });
 
   group('address form', () {
-    const location = DeliveryLocation(
-      point: GeoPoint(31.95, 35.91),
-      label: 'King Hussein St',
-      details: 'Abdali, Amman',
-    );
+    AddressFormCubit make({Address? editing, bool makeDefault = false}) =>
+        AddressFormCubit(
+          editing: editing,
+          makeDefault: makeDefault,
+          validators: AddressFormValidators(),
+          phoneValidator: const LibPhoneNumberValidator(),
+          newId: () => 'new-id',
+        );
 
-    AddressFormCubit make({Address? editing}) => AddressFormCubit(
-      location: location,
-      editing: editing,
-      validators: AddressFormValidators(),
-      phoneValidator: const LibPhoneNumberValidator(),
-      newId: () => 'new-id',
-      defaultTitle: (type) => 'default-${type.name}',
-    );
+    void fillValid(AddressFormCubit cubit) {
+      cubit.changed(AddressField.name, 'Ahmad Ali');
+      cubit.changed(AddressField.phone, '0791234567');
+      cubit.cityChanged('عمّان');
+      cubit.areaChanged('عبدون');
+      cubit.changed(AddressField.details, 'شارع الأمير هاشم، عمارة 12');
+    }
 
-    test('the name follows the type until the customer types one', () {
-      final cubit = make();
-      expect(cubit.state.type, AddressType.house);
-      expect(cubit.state.title, 'default-house');
-      cubit.typeChanged(AddressType.office);
-      expect(cubit.state.title, 'default-office');
-      cubit.changed(AddressField.title, 'My shop');
-      cubit.typeChanged(AddressType.apartment);
-      expect(cubit.state.title, 'My shop'); // typed names stay
-    });
-
-    test('fields per type', () {
-      expect(AddressFormState.fieldsFor(AddressType.house), [
-        AddressField.unit,
-      ]);
-      expect(AddressFormState.fieldsFor(AddressType.apartment), [
-        AddressField.building,
-        AddressField.floor,
-        AddressField.unit,
-      ]);
-      expect(AddressFormState.fieldsFor(AddressType.other), [
-        AddressField.building,
-      ]);
-    });
-
-    test('house: needs a number and a valid phone; builds the address', () {
+    test('the website fields are required, notes are not', () {
       final cubit = make();
       cubit.submit();
       expect(cubit.state.saved, isNull);
-      expect(
-        cubit.state.errors.keys,
-        containsAll([AddressField.unit, AddressField.phone]),
-      );
-      expect(cubit.state.errors.containsKey(AddressField.floor), isFalse);
+      expect(cubit.state.errors.keys, {
+        AddressField.name,
+        AddressField.phone,
+        AddressField.city,
+        AddressField.area,
+        AddressField.details,
+      });
+    });
 
-      cubit.changed(AddressField.unit, '12');
+    test('builds the address the website would send', () {
+      final cubit = make();
+      cubit.submit();
+      cubit.changed(AddressField.name, '  Ahmad Ali ');
       cubit.changed(AddressField.phone, '٠٧٩١٢٣٤٥٦٧'); // Arabic digits
-      cubit.changed(AddressField.instructions, '  bell is broken ');
+      cubit.cityChanged('عمّان');
+      cubit.areaChanged('عبدون');
+      cubit.changed(AddressField.details, ' شارع الأمير هاشم ');
+      cubit.changed(AddressField.notes, '  call before arrival ');
       expect(cubit.state.errors, isEmpty); // live after the first try
+      cubit.defaultChanged(true);
       cubit.submit();
       final address = cubit.state.saved!;
       expect(address.id, 'new-id');
-      expect(address.title, 'default-house');
-      expect(address.details, 'Abdali, Amman');
-      expect(address.point, location.point);
+      expect(address.name, 'Ahmad Ali');
       expect(address.phone, '+962791234567');
-      expect(address.unit, '12');
-      expect(address.building, '');
-      expect(address.instructions, 'bell is broken');
-      expect(address.type, AddressType.house);
+      expect(address.city, 'عمّان');
+      expect(address.area, 'عبدون');
+      expect(address.cityLine, 'عمّان، عبدون');
+      expect(address.details, 'شارع الأمير هاشم');
+      expect(address.notes, 'call before arrival');
+      expect(address.isDefault, isTrue);
     });
 
-    test(
-      'apartment needs building, floor and number; a field of another type is dropped',
-      () {
-        final cubit = make();
-        cubit.typeChanged(AddressType.apartment);
-        cubit.changed(AddressField.phone, '0791234567');
-        cubit.submit();
-        expect(
-          cubit.state.errors.keys,
-          containsAll([
-            AddressField.building,
-            AddressField.floor,
-            AddressField.unit,
-          ]),
-        );
-        cubit.changed(AddressField.building, 'Tower A');
-        cubit.changed(AddressField.floor, '3');
-        cubit.changed(AddressField.unit, '7');
-        cubit.submit();
-        expect(cubit.state.saved?.building, 'Tower A');
-        expect(cubit.state.saved?.floor, '3');
-        expect(cubit.state.saved?.unit, '7');
-
-        // typed for an apartment, then switched to a house: floor/building dropped
-        final other = make();
-        other.typeChanged(AddressType.apartment);
-        other.changed(AddressField.building, 'Tower A');
-        other.changed(AddressField.floor, '3');
-        other.changed(AddressField.unit, '7');
-        other.typeChanged(AddressType.house);
-        other.changed(AddressField.phone, '0791234567');
-        other.submit();
-        expect(other.state.saved?.building, '');
-        expect(other.state.saved?.floor, '');
-        expect(other.state.saved?.unit, '7');
-      },
-    );
-
-    test('name rules and a phone that is not a mobile', () {
+    test('the area waits for a city and is cleared by another one', () {
       final cubit = make();
-      cubit.changed(AddressField.title, 'x');
-      cubit.changed(AddressField.unit, '1');
+      expect(cubit.state.areas, isEmpty);
+      cubit.cityChanged('عمّان');
+      expect(cubit.state.areas.map((a) => a.ar), contains('عبدون'));
+      cubit.areaChanged('عبدون');
+      cubit.cityChanged('عمّان'); // the same city keeps it
+      expect(cubit.state.area, 'عبدون');
+      cubit.cityChanged('إربد');
+      expect(cubit.state.area, '');
+      expect(cubit.state.areas.map((a) => a.ar), isNot(contains('عبدون')));
+    });
+
+    test('a new first address starts as the default', () {
+      expect(make(makeDefault: true).state.isDefault, isTrue);
+      expect(make().state.isDefault, isFalse);
+    });
+
+    test('name rules, long notes and a phone that is not a mobile', () {
+      final cubit = make();
+      fillValid(cubit);
+      cubit.changed(AddressField.name, 'x');
       cubit.changed(AddressField.phone, '0641234567'); // a landline
       cubit.submit();
       expect(
-        cubit.state.errors[AddressField.title]?.code,
+        cubit.state.errors[AddressField.name]?.code,
         ValidationCode.tooShort,
       );
       expect(cubit.state.errors[AddressField.phone], isNotNull);
-      cubit.changed(AddressField.title, 'y' * 31);
+      cubit.changed(AddressField.name, 'y' * 151);
       expect(
-        cubit.state.errors[AddressField.title]?.code,
+        cubit.state.errors[AddressField.name]?.code,
+        ValidationCode.tooLong,
+      );
+      cubit.changed(AddressField.notes, 'n' * 1001);
+      expect(
+        cubit.state.errors[AddressField.notes]?.code,
         ValidationCode.tooLong,
       );
     });
 
-    test('editing: starts from the address, keeps its id and place', () {
+    test('editing: starts from the address and keeps its id', () {
       const old = Address(
         id: 'a1',
-        title: 'Villa',
-        details: 'Tabarbour',
-        point: GeoPoint(31.98, 35.98),
-        type: AddressType.apartment,
+        name: 'Aws',
+        details: 'Tabarbour St. 5',
         phone: '+962791234567',
-        building: 'Tower B',
-        floor: '2',
-        unit: '4',
-        instructions: 'call me',
+        city: 'عمّان',
+        area: 'طبربور',
+        notes: 'call me',
+        isDefault: true,
       );
       final cubit = make(editing: old);
-      expect(cubit.state.type, AddressType.apartment);
-      expect(cubit.state.title, 'Villa');
+      expect(cubit.state.city, 'عمّان');
+      expect(cubit.state.area, 'طبربور');
+      expect(cubit.state.isDefault, isTrue);
       expect(cubit.state.country.dialCode, '962');
       expect(cubit.phoneText, '791234567');
-      expect(cubit.valueOf(AddressField.building), 'Tower B');
-      cubit.changed(AddressField.floor, '5');
+      expect(cubit.valueOf(AddressField.name), 'Aws');
+      expect(cubit.valueOf(AddressField.notes), 'call me');
+      cubit.changed(AddressField.details, 'Tabarbour St. 7');
+      cubit.defaultChanged(false);
       cubit.submit();
-      final saved = cubit.state.saved!;
-      expect(saved.id, 'a1');
-      expect(saved.floor, '5');
-      expect(saved.building, 'Tower B');
-      expect(saved.phone, '+962791234567');
-      expect(saved.title, 'Villa');
+      expect(
+        cubit.state.saved,
+        old.copyWith(details: 'Tabarbour St. 7', isDefault: false),
+      );
+    });
+
+    test('an older address keeps a city and area the list does not have', () {
+      const old = Address(
+        id: 'a2',
+        name: 'Aws',
+        details: 'x',
+        phone: '+962791234567',
+        city: 'الرياض',
+        area: 'العليا',
+      );
+      final cubit = make(editing: old);
+      expect(cubit.state.cities.map((c) => c.ar), contains('الرياض'));
+      expect(cubit.state.areas.map((a) => a.ar), ['العليا']);
+      cubit.submit();
+      expect(cubit.state.saved?.cityLine, 'الرياض، العليا');
     });
   });
 

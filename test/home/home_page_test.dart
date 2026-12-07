@@ -78,11 +78,8 @@ void main() {
       lessThan(tester.getCenter(field).dx + 20),
     );
 
-    // news bar: full width, the active items only
-    final ticker = tester.widget<NewsTicker>(find.byType(NewsTicker));
-    expect(ticker.items, hasLength(5));
-    expect(ticker.items.first, startsWith('صيدليات الجبل'));
-    expect(tester.getSize(find.byType(NewsTicker)).width, width);
+    // the news bar is hidden for now
+    expect(find.byType(NewsTicker), findsNothing);
 
     expect(find.byType(BannerCarousel), findsOneWidget);
 
@@ -316,7 +313,7 @@ void main() {
     await tester.tap(find.byType(InkResponse).first);
     await tester.pumpAndSettle();
     expect(find.byType(SearchPage), findsNothing);
-    expect(find.byType(NewsTicker), findsOneWidget);
+    expect(find.byType(HomeSearchField), findsOneWidget);
   });
 
   testWidgets(

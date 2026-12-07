@@ -1,33 +1,31 @@
 import '../../../../core/validation/string_rules.dart';
 import '../../../../core/validation/validator.dart';
 
-/// Rules for the address details form.
+/// Rules for the address form. The website requires the same fields; the
+/// lengths are the server's limits.
 class AddressFormValidators {
   AddressFormValidators()
-    : title = CompositeValidator<String>([
+    : name = CompositeValidator<String>([
         const RequiredRule(),
         const MinLengthRule(2),
-        const MaxLengthRule(30),
+        const MaxLengthRule(150),
       ]),
-      detail = CompositeValidator<String>([
+      place = const RequiredRule(),
+      details = CompositeValidator<String>([
         const RequiredRule(),
-        const MaxLengthRule(60),
+        const MaxLengthRule(1000),
       ]),
-      number = CompositeValidator<String>([
-        const RequiredRule(),
-        const MaxLengthRule(10),
-      ]),
-      instructions = const MaxLengthRule(120);
+      notes = const MaxLengthRule(1000);
 
-  /// The name the customer gives the address ("My Home").
-  final Validator<String> title;
+  /// The recipient's name.
+  final Validator<String> name;
 
-  /// Building name / description of the place.
-  final Validator<String> detail;
+  /// The city and the area, both picked from a list.
+  final Validator<String> place;
 
-  /// House, floor, apartment or office number.
-  final Validator<String> number;
+  /// Street, building number, apartment.
+  final Validator<String> details;
 
-  /// Optional notes for the courier.
-  final Validator<String> instructions;
+  /// Optional delivery notes for the courier.
+  final Validator<String> notes;
 }

@@ -85,9 +85,25 @@ class _Content extends StatelessWidget {
         OrderStatusBanner(order: order),
         SizedBox(height: 16.h),
         section(
+          OrderSection.timeline,
+          t('timeline.title'),
+          OrderTimelineContent(steps: order.timeline),
+        ),
+        if (order.status.isCancelled) ...[
+          SizedBox(height: 16.h),
+          _CancelReasonCard(reason: order.cancelReason),
+        ],
+        SizedBox(height: 16.h),
+        section(
           OrderSection.products,
           t('products'),
           OrderProductsList(items: order.items),
+        ),
+        SizedBox(height: 16.h),
+        section(
+          OrderSection.summary,
+          t('summary.title'),
+          OrderSummaryContent(order: order),
         ),
         SizedBox(height: 16.h),
         section(
@@ -102,13 +118,47 @@ class _Content extends StatelessWidget {
           OrderPaymentContent(order: order),
         ),
         SizedBox(height: 16.h),
-        section(
-          OrderSection.timeline,
-          t('timeline.title'),
-          OrderTimelineContent(steps: order.timeline),
-        ),
-        SizedBox(height: 16.h),
       ],
+    );
+  }
+}
+
+/// Why a cancelled order was cancelled, on the website's red card.
+class _CancelReasonCard extends StatelessWidget {
+  const _CancelReasonCard({required this.reason});
+
+  final String? reason;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        border: Border.all(color: const Color(0xFFFECACA)),
+        borderRadius: BorderRadius.circular(8.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'orders.cancellation_reason'.tr(context: context),
+            style: AppTextStyles.textMdBold.copyWith(
+              color: const Color(0xFFB91C1C),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            reason ?? 'orders.cancellation_reason_empty'.tr(context: context),
+            style: AppTextStyles.textSmRegular.copyWith(
+              color: reason == null
+                  ? const Color(0xFF9CA3AF)
+                  : const Color(0xFF7F1D1D),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

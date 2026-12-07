@@ -5,6 +5,7 @@ import '../../core/platform/clipboard_writer.dart';
 import '../../core/platform/link_opener.dart';
 import '../../core/sharing/share_link.dart';
 import '../cart/domain/usecases/add_to_cart.dart';
+import '../cart/domain/usecases/cart_use_cases.dart';
 import '../cart/domain/usecases/update_cart_item.dart';
 import '../cart/domain/usecases/watch_cart_count.dart';
 import '../home/presentation/cubit/favorites_cubit.dart';
@@ -22,6 +23,7 @@ class ProductDetailsModule {
   ProductDetailsModule({
     required AddToCart addToCart,
     required UpdateCartItem updateCartItem,
+    required ReplaceCartItem replaceCartItem,
     required WatchCartCount watchCartCount,
     required FavoritesCubit favorites,
     required ProductDetailsRemoteDataSource remote,
@@ -29,6 +31,7 @@ class ProductDetailsModule {
     ClipboardWriter? clipboard,
   }) : _addToCart = addToCart,
        _updateCartItem = updateCartItem,
+       _replaceCartItem = replaceCartItem,
        _watchCartCount = watchCartCount,
        _favorites = favorites,
        _repository = ProductDetailsRepositoryImpl(remote),
@@ -39,6 +42,7 @@ class ProductDetailsModule {
 
   final AddToCart _addToCart;
   final UpdateCartItem _updateCartItem;
+  final ReplaceCartItem _replaceCartItem;
   final WatchCartCount _watchCartCount;
   final FavoritesCubit _favorites;
   final ProductDetailsRepository _repository;
@@ -59,6 +63,7 @@ class ProductDetailsModule {
           getProductDetails: GetProductDetails(_repository),
           addToCart: _addToCart,
           updateCartItem: _updateCartItem,
+          replaceCartItem: _replaceCartItem,
           watchCartCount: _watchCartCount,
           shareLink: _shareLink,
         ),

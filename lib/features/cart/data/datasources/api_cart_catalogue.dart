@@ -28,6 +28,14 @@ class ApiCartCatalogue implements CartCatalogue {
     return [...products.nonNulls];
   });
 
+  static String? _optionsLabel(ProductModel model) {
+    final label = [
+      for (final attribute in model.attributes)
+        for (final value in attribute.values) value.name,
+    ].join(' · ');
+    return label.isEmpty ? null : label;
+  }
+
   /// Null when the product is gone or no longer on sale.
   Future<CartProduct?> _product(int id, String languageCode) async {
     final key = (id, languageCode);
@@ -54,7 +62,8 @@ class ApiCartCatalogue implements CartCatalogue {
           price: model.price,
           finalPrice: model.finalPrice,
           imageUrl: model.imageUrl,
-          sizeLabel: model.sizeLabel,
+          // Every option, so two versions of a product tell apart.
+          sizeLabel: _optionsLabel(model),
           stock: model.stock,
         );
       }

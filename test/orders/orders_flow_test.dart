@@ -47,7 +47,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('تفاصيل الطلب'), findsOneWidget);
-    expect(find.text('بانتظار الموافقة على طلبك'), findsOneWidget);
+    expect(find.text('تتبع الطلب'), findsOneWidget);
+    expect(find.text('لم تبدأ بعد'), findsNWidgets(5));
     expect(find.text('جبل فيتامين سي'), findsOneWidget);
     expect(find.text('إلغاء الطلب'), findsNothing);
     expect(find.text('عرض الفاتورة'), findsNothing);

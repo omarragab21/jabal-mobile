@@ -11,4 +11,7 @@ abstract interface class ProfileRepository {
   Future<Result<UserProfile>> updateEmail(String email);
 
   Future<Result<UserProfile>> updatePhone(String e164);
+
+  /// [day] is a calendar day (the time of day is ignored).
+  Future<Result<UserProfile>> updateBirthDate(DateTime day);
 }

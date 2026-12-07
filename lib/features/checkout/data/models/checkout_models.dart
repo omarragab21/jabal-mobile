@@ -17,8 +17,9 @@ abstract final class CheckoutModels {
     return CheckoutOptions(
       deliveryFee: amount('default_shipping_cost', 'shipping_cost'),
       freeDeliveryThreshold: amount('free_delivery_threshold'),
-      // Some stores write 15%, others 0.15.
-      taxRate: tax > 0 && tax < 1 ? tax * 100 : tax,
+      // A percentage as the server uses it (14 is 14%, 0.5 is 0.5%): the order
+      // tax is subtotal * rate / 100, as on the website.
+      taxRate: tax,
     );
   }
 
@@ -31,7 +32,11 @@ abstract final class CheckoutModels {
   static Map<String, dynamic> orderBody(PlaceOrderRequest request) => {
     'items': [
       for (final line in request.lines)
-        {'product_id': line.productId, 'quantity': line.quantity},
+        {
+          'product_id': line.productId,
+          'quantity': line.quantity,
+          'description': ?line.note,
+        },
     ],
     'shipping_address': request.shippingAddress,
     'billing_address': request.shippingAddress,

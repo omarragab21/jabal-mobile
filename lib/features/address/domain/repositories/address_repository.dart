@@ -13,6 +13,10 @@ abstract interface class AddressRepository {
 
   Future<Result<DeliveryLocation?>> getDeliveryLocation();
 
-  /// `null` clears the choice.
-  Future<Result<void>> setDeliveryLocation(DeliveryLocation? location);
+  /// `null` clears the choice. A saved address also becomes the server's
+  /// default unless [markDefault] is false (it already is one).
+  Future<Result<void>> setDeliveryLocation(
+    DeliveryLocation? location, {
+    bool markDefault = true,
+  });
 }

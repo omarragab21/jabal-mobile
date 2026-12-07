@@ -6,17 +6,14 @@ import '../../../../core/utils/json_reader.dart';
 import '../../domain/entities/delivery_location.dart';
 import '../models/address_model.dart';
 
-/// What stays on the device: the delivery choice, and the address details the
-/// server has no field for.
+/// What stays on the device: which place the order goes to. The addresses
+/// themselves live on the server only.
 abstract interface class AddressLocalDataSource {
-  /// By server id.
-  Map<String, dynamic> readDetails();
-  Future<void> writeDetails(Map<String, dynamic> details);
   DeliveryLocation? readDeliveryLocation();
   Future<void> writeDeliveryLocation(DeliveryLocation? location);
 }
 
-/// Keeps them as JSON in [LocalStorage]. Unreadable data is ignored, not
+/// Keeps it as JSON in [LocalStorage]. Unreadable data is ignored, not
 /// thrown: a corrupted value must not stop the app from starting.
 class StorageAddressLocalDataSource implements AddressLocalDataSource {
   const StorageAddressLocalDataSource(this._storage);
@@ -32,13 +29,6 @@ class StorageAddressLocalDataSource implements AddressLocalDataSource {
       return {};
     }
   }
-
-  @override
-  Map<String, dynamic> readDetails() => _read(StorageKeys.addresses);
-
-  @override
-  Future<void> writeDetails(Map<String, dynamic> details) =>
-      _storage.setString(StorageKeys.addresses, jsonEncode(details));
 
   @override
   DeliveryLocation? readDeliveryLocation() =>

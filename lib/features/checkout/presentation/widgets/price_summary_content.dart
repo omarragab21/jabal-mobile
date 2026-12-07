@@ -7,10 +7,11 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/checkout_entities.dart';
 
 /// What can be explained with a tap on a row's chevron.
-enum PriceInfo { savings, discounts, delivery }
+enum PriceInfo { discount, vat, shipping }
 
-/// The payment summary: subtotal, savings, discounts, delivery, tax and
-/// the total to pay. Rows with a chevron explain themselves on tap.
+/// The payment summary, row for row as on the website: subtotal, then the
+/// discount row (only with a code), the VAT and shipping rows (always shown,
+/// even at zero) and the total. Rows with a chevron explain themselves on tap.
 class PriceSummaryContent extends StatelessWidget {
   const PriceSummaryContent({
     super.key,
@@ -21,6 +22,19 @@ class PriceSummaryContent extends StatelessWidget {
   final CheckoutPricing pricing;
   final ValueChanged<PriceInfo> onInfo;
 
+  /// 15, 5.5 (no trailing ".0").
+  static String rate(double value) => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toString();
+
+  /// "ضريبة القيمة المضافة (15٪)" / "VAT (15%)".
+  static String vatLabel(BuildContext context, double taxRate) => taxRate > 0
+      ? 'checkout.vat_label'.tr(
+          context: context,
+          namedArgs: {'rate': rate(taxRate)},
+        )
+      : 'checkout.vat_title'.tr(context: context);
+
   @override
   Widget build(BuildContext context) {
     String t(String key) => 'checkout.$key'.tr(context: context);
@@ -29,32 +43,25 @@ class PriceSummaryContent extends StatelessWidget {
     return Column(
       children: [
         _Row(label: t('subtotal'), value: money(pricing.subtotal)),
-        _Row(
-          key: const ValueKey('price-savings'),
-          label: t('savings'),
-          value: money(pricing.savings),
-          color: AppColors.primary,
-          onInfo: () => onInfo(PriceInfo.savings),
-        ),
-        if (pricing.promoDiscount > 0)
+        if (pricing.promoDiscount > 0.004)
           _Row(
             key: const ValueKey('price-discounts'),
-            label: t('discounts'),
+            label: t('discount'),
             value: '- ${money(pricing.promoDiscount)}',
-            onInfo: () => onInfo(PriceInfo.discounts),
+            onInfo: () => onInfo(PriceInfo.discount),
           ),
         _Row(
-          key: const ValueKey('price-delivery'),
-          label: t('delivery_fee'),
-          value: money(pricing.deliveryFee),
-          onInfo: () => onInfo(PriceInfo.delivery),
+          key: const ValueKey('price-tax'),
+          label: vatLabel(context, pricing.taxRate),
+          value: money(pricing.tax),
+          onInfo: () => onInfo(PriceInfo.vat),
         ),
-        if (pricing.tax > 0)
-          _Row(
-            key: const ValueKey('price-tax'),
-            label: t('tax'),
-            value: money(pricing.tax),
-          ),
+        _Row(
+          key: const ValueKey('price-delivery'),
+          label: t('shipping_fees'),
+          value: money(pricing.deliveryFee),
+          onInfo: () => onInfo(PriceInfo.shipping),
+        ),
         Padding(
           padding: EdgeInsets.symmetric(vertical: 8.h),
           child: const Divider(height: 1, color: AppColors.cardBorder),
@@ -75,14 +82,12 @@ class _Row extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
-    this.color,
     this.bold = false,
     this.onInfo,
   });
 
   final String label;
   final String value;
-  final Color? color;
   final bool bold;
   final VoidCallback? onInfo;
 
@@ -90,7 +95,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final style =
         (bold ? AppTextStyles.textMdBold : AppTextStyles.textMdRegular)
-            .copyWith(color: color ?? AppColors.textDefault);
+            .copyWith(color: AppColors.textDefault);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 6.h),
       child: Row(
@@ -107,7 +112,7 @@ class _Row extends StatelessWidget {
                     Icon(
                       Icons.keyboard_arrow_down,
                       size: 20.r,
-                      color: color ?? AppColors.textDefault,
+                      color: AppColors.textDefault,
                     ),
                   ],
                 ],

@@ -13,7 +13,6 @@ import '../widgets/ask_cards.dart';
 import '../widgets/banner_carousel.dart';
 import '../widgets/category_grid.dart';
 import '../widgets/home_search_field.dart';
-import '../widgets/news_ticker.dart';
 import '../widgets/product_tile.dart';
 import '../widgets/product_section.dart';
 
@@ -29,6 +28,8 @@ class HomePage extends StatefulWidget {
     this.onOpenProduct,
     this.onOpenSearch,
     this.deliveryHeaderBuilder,
+    this.belowBanner,
+    this.onRefresh,
   });
 
   /// False stops the news bar and the banner auto-play (tests).
@@ -49,6 +50,13 @@ class HomePage extends StatefulWidget {
   /// Builds the delivery address line with the given widget (the search
   /// field) under it. Without it the search field stands alone.
   final Widget Function(Widget below)? deliveryHeaderBuilder;
+
+  /// Shown right under the banners (the delivery cards of the orders still
+  /// on their way). It sizes itself, down to nothing.
+  final Widget? belowBanner;
+
+  /// Pull to refresh also asks this (the orders) to reload.
+  final VoidCallback? onRefresh;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -184,19 +192,25 @@ class _HomePageState extends State<HomePage> {
     final side = EdgeInsets.symmetric(horizontal: 16.w);
     return RefreshIndicator(
       color: AppColors.primary,
-      onRefresh: cubit.refresh,
+      onRefresh: () {
+        widget.onRefresh?.call();
+        return cubit.refresh();
+      },
       child: ListView(
         padding: EdgeInsets.only(bottom: 24.h),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          NewsTicker(
-            items: [for (final item in data.news) item.text],
-            animate: widget.animations,
-          ),
+          // The news bar (NewsTicker, fed by `data.news`) is hidden until
+          // the backend has /v1/mobile/blogs for the app.
           if (data.banners.isNotEmpty) ...[
             SizedBox(height: 16.h),
             BannerCarousel(banners: data.banners, autoPlay: widget.animations),
           ],
+          if (widget.belowBanner case final below?)
+            KeyedSubtree(
+              key: const ValueKey('home-below-banner'),
+              child: below,
+            ),
           SizedBox(height: 16.h),
           Padding(
             padding: side,

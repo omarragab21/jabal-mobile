@@ -31,9 +31,11 @@ abstract final class OrderModel {
       tax: JsonReader.decimal(json['tax_amount']),
       total: JsonReader.decimal(json['total_amount']),
       notes: JsonReader.stringOrNull(json['notes']),
+      cancelReason: status.isCancelled ? _cancelReason(json) : null,
       timeline: _timeline(
         status,
         createdAt: createdAt,
+        paymentTime: _date(json['payment_time']),
         updatedAt: _date(json['updated_at']),
         shippedAt: _date(json['shipped_at']),
         deliveredAt: _date(json['delivered_at']),
@@ -46,22 +48,7 @@ abstract final class OrderModel {
       DateTime.tryParse(JsonReader.string(value))?.toLocal();
 
   static OrderStatus statusOf(Object? value) =>
-      switch (JsonReader.string(value).toLowerCase()) {
-        'confirmed' ||
-        'paid_confirmed' ||
-        'processing' => OrderStatus.inPreparation,
-        'shipped' ||
-        'in_transit' ||
-        'shipping' ||
-        'delivering' ||
-        'in_delivery' => OrderStatus.onTheWay,
-        'delivered' || 'completed' => OrderStatus.delivered,
-        'cancelled' ||
-        'failed' ||
-        'returned' ||
-        'refunded' => OrderStatus.cancelled,
-        _ => OrderStatus.pendingApproval,
-      };
+      OrderStatus.parse(JsonReader.string(value));
 
   static OrderItem _item(Map<String, dynamic> json, String languageCode) {
     final product = JsonReader.map(json['product']);
@@ -86,61 +73,74 @@ abstract final class OrderModel {
       quantity: quantity,
       price: price,
       imageUrl: mediaUrl(JsonReader.stringOrNull(product['image_url'])),
+      optionsLabel: _options(json['variant_details']),
       note: JsonReader.stringOrNull(json['description']),
     );
   }
 
-  /// The journey, built from the status and the dates the server records.
+  /// The names of the bought version's options; null for a plain product.
+  static String? _options(Object? details) {
+    final names = [
+      for (final option in JsonReader.mapList(details))
+        ?JsonReader.stringOrNull(option['option_name']),
+    ];
+    return names.isEmpty ? null : names.join(' · ');
+  }
+
+  /// The six steps of the site's tracking card, in order. Which one the order
+  /// has reached comes from its status, falling back on the recorded dates.
   static List<OrderTimelineStep> _timeline(
     OrderStatus status, {
     required DateTime createdAt,
+    DateTime? paymentTime,
     DateTime? updatedAt,
     DateTime? shippedAt,
     DateTime? deliveredAt,
   }) {
-    final received = OrderTimelineStep(
-      kind: TimelineStepKind.received,
-      state: TimelineStepState.done,
-      time: createdAt,
-    );
-    if (status == OrderStatus.cancelled) {
-      return [
-        received,
-        OrderTimelineStep(
-          kind: TimelineStepKind.cancelled,
-          state: TimelineStepState.current,
-          time: updatedAt,
-        ),
-      ];
-    }
-    TimelineStepState at(OrderStatus step) => status.index > step.index
-        ? TimelineStepState.done
-        : status == step
-        ? TimelineStepState.current
-        : TimelineStepState.upcoming;
+    final rank = status.rank > 0
+        ? status.rank
+        : deliveredAt != null
+        ? 6
+        : shippedAt != null
+        ? 4
+        : 1;
+    TimelineStepState at(int step) => rank >= step
+        ? (rank == step && step < 6
+              ? TimelineStepState.active
+              : TimelineStepState.completed)
+        : TimelineStepState.pending;
+    DateTime? time(int step, DateTime? own) =>
+        at(step) == TimelineStepState.pending
+        ? null
+        : own ?? (step == 1 ? createdAt : updatedAt);
     return [
-      received,
-      status == OrderStatus.pendingApproval
-          ? const OrderTimelineStep(
-              kind: TimelineStepKind.awaitingStore,
-              state: TimelineStepState.current,
-            )
-          : OrderTimelineStep(
-              kind: TimelineStepKind.preparing,
-              state: at(OrderStatus.inPreparation),
-            ),
-      OrderTimelineStep(
-        kind: TimelineStepKind.handedToCourier,
-        state: at(OrderStatus.onTheWay),
-        time: shippedAt,
-      ),
-      OrderTimelineStep(
-        kind: TimelineStepKind.delivered,
-        state: status == OrderStatus.delivered
-            ? TimelineStepState.done
-            : TimelineStepState.upcoming,
-        time: deliveredAt,
-      ),
+      for (final (step, kind, own) in [
+        (1, TimelineStepKind.received, createdAt),
+        (2, TimelineStepKind.confirmed, paymentTime),
+        (3, TimelineStepKind.processing, updatedAt),
+        (4, TimelineStepKind.shipped, shippedAt),
+        (5, TimelineStepKind.inTransit, shippedAt),
+        (6, TimelineStepKind.delivered, deliveredAt),
+      ])
+        OrderTimelineStep(kind: kind, state: at(step), time: time(step, own)),
     ];
+  }
+
+  /// The reason a cancelled order carries: its own field, or the block the
+  /// dashboard also writes into the notes.
+  static String? _cancelReason(Map<String, dynamic> json) {
+    for (final key in const [
+      'cancellation_reason',
+      'cancel_reason',
+      'cancelled_reason',
+    ]) {
+      final value = JsonReader.stringOrNull(json[key]);
+      if (value != null && value.trim().isNotEmpty) return value.trim();
+    }
+    final match = RegExp(
+      r'\[MG-CANCEL\]([\s\S]*?)\[/MG-CANCEL\]',
+    ).firstMatch(JsonReader.string(json['notes']));
+    final text = match?.group(1)?.trim();
+    return text == null || text.isEmpty ? null : text;
   }
 }

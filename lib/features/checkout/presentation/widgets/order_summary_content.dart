@@ -96,6 +96,15 @@ class _OrderSummaryContentState extends State<OrderSummaryContent> {
                                     color: AppColors.textDefault,
                                   ),
                                 ),
+                                if (item.product.sizeLabel != null) ...[
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    item.product.sizeLabel!,
+                                    style: AppTextStyles.textSmRegular.copyWith(
+                                      color: AppColors.textLabel,
+                                    ),
+                                  ),
+                                ],
                                 SizedBox(height: 4.h),
                                 Text(
                                   'checkout.quantity'.tr(
@@ -128,6 +137,18 @@ class _OrderSummaryContentState extends State<OrderSummaryContent> {
                                       ),
                                   ],
                                 ),
+                                if (item.note.isNotEmpty) ...[
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'checkout.item_note'.tr(
+                                      context: context,
+                                      namedArgs: {'note': item.note},
+                                    ),
+                                    style: AppTextStyles.textSmRegular.copyWith(
+                                      color: AppColors.textLabel,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),

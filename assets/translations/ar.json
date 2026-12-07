@@ -130,20 +130,22 @@
     "card_nickname": {
       "tooLong": "الاسم المستعار طويل (الحد {max} حرفاً)"
     },
-    "address_title": {
-      "required": "اسم العنوان مطلوب",
+    "address_name": {
+      "required": "اسم المستلم مطلوب",
       "tooShort": "الاسم قصير جداً",
       "tooLong": "الاسم طويل جداً"
     },
-    "address_place": {
-      "required": "هذا الحقل مطلوب",
+    "address_city": {
+      "required": "اختر المدينة"
+    },
+    "address_area": {
+      "required": "اختر المنطقة"
+    },
+    "address_details": {
+      "required": "العنوان بالتفصيل مطلوب",
       "tooLong": "النص طويل جداً"
     },
-    "address_number": {
-      "required": "هذا الحقل مطلوب",
-      "tooLong": "القيمة طويلة جداً"
-    },
-    "address_instructions": {
+    "address_notes": {
       "tooLong": "الملاحظات طويلة جداً"
     }
   },
@@ -209,25 +211,20 @@
     "location_disabled": "خدمات الموقع متوقفة. فعّلها من إعدادات الجهاز",
     "location_failed": "تعذّر تحديد موقعك الحالي",
     "form": {
-      "title": "تفاصيل العنوان",
-      "apartment": "شقة",
-      "house": "بيت",
-      "office": "مكتب",
-      "other": "أخرى",
-      "name": "اسم العنوان",
-      "name_hint": "مثال: البيت",
-      "default_apartment": "الشقة",
-      "default_house": "البيت",
-      "default_office": "المكتب",
-      "default_other": "أخرى",
-      "building": "اسم المبنى",
-      "floor": "الطابق",
-      "apartment_number": "رقم الشقة",
-      "house_number": "رقم البيت",
-      "office_number": "رقم المكتب",
-      "place": "وصف المكان",
-      "instructions": "ملاحظات للسائق (اختياري)",
-      "instructions_hint": "مثال: الجرس معطّل، اتصل بي",
+      "add_title": "إضافة عنوان جديد",
+      "edit_title": "تعديل العنوان",
+      "recipient_name": "اسم المستلم",
+      "recipient_name_hint": "أدخل اسم المستلم",
+      "phone": "رقم الجوال",
+      "city": "المدينة",
+      "choose_city": "اختر المدينة",
+      "area": "المنطقة",
+      "choose_area": "اختر المنطقة",
+      "details": "العنوان بالتفصيل (الشارع، رقم المبنى، الشقة)",
+      "details_hint": "اكتب تفاصيل عنوانك هنا لتسهيل التوصيل...",
+      "notes": "ملاحظات التوصيل (اختياري)",
+      "notes_hint": "مثال: يرجى الاتصال قبل الوصول",
+      "make_default": "اجعل هذا العنوان افتراضيًا",
       "save": "حفظ العنوان",
       "delete": "حذف العنوان",
       "delete_title": "هل أنت متأكد من حذف العنوان؟",
@@ -236,7 +233,8 @@
       "cancel": "إلغاء"
     },
     "no_addresses": "لا توجد عناوين محفوظة بعد. أضف عنوانك لتوصيل أسرع",
-    "current": "الحالي"
+    "current": "الحالي",
+    "default": "العنوان الافتراضي"
   },
   "sections": {
     "error": "تعذّر تحميل الأقسام",
@@ -258,13 +256,13 @@
     "not_set": "غير محدد",
     "edit_name": "تعديل الاسم",
     "edit_email": "تعديل البريد الإلكتروني",
+    "edit_birth_date": "تعديل تاريخ الميلاد",
     "edit_phone": "تعديل رقم الجوال",
     "save": "حفظ",
     "send_code": "إرسال الرمز",
     "code_sent": "رمز من 4 أرقام وصل على رقمك {phone}",
     "phone_same": "هذا هو رقم جوالك الحالي",
-    "save_failed": "تعذّر حفظ التغييرات، حاول مرة أخرى",
-    "member_since": "عضو منذ"
+    "save_failed": "تعذّر حفظ التغييرات، حاول مرة أخرى"
   },
   "cards": {
     "title": "بطاقات الدفع",
@@ -341,18 +339,17 @@
     "help": "مساعدة",
     "products": "المنتجات",
     "status": {
-      "pending_approval": "قيد المراجعة",
-      "in_preparation": "قيد التحضير",
-      "on_the_way": "في الطريق",
-      "delivered": "تم التسليم",
-      "cancelled": "ملغي"
-    },
-    "banner": {
-      "pending_approval": "بانتظار الموافقة على طلبك",
-      "in_preparation": "نقوم حاليًا بتجهيز طلبك",
-      "on_the_way": "المندوب في الطريق إليك",
-      "delivered": "وصل طلبك، نتمنى لك لحظات سعيدة!",
-      "cancelled": "تم إلغاء هذا الطلب"
+      "pending": "قيد المراجعة",
+      "confirmed": "تم تأكيد الطلب",
+      "processing": "قيد التجهيز",
+      "shipped": "تم الشحن",
+      "in_transit": "الطلب في الطريق",
+      "shipping": "قيد التوصيل",
+      "completed": "مكتملة",
+      "cancelled": "ملغاة",
+      "failed": "فشل الطلب",
+      "returned": "مرتجع",
+      "refunded": "مسترد"
     },
     "recipient": {
       "title": "معلومات التوصيل",
@@ -360,25 +357,26 @@
       "notes": "ملاحظات"
     },
     "payment": {
-      "title": "ملخص الدفع",
+      "title": "طريقة الدفع",
       "credit_card": "بطاقة ائتمان",
       "cash": "الدفع عند الاستلام",
       "paid": "مدفوع",
       "unpaid": "غير مدفوع",
-      "subtotal": "المجموع الفرعي",
-      "delivery_fee": "رسوم التوصيل",
+      "subtotal": "إجمالي المنتجات",
+      "delivery_fee": "رسوم الشحن",
       "discounts": "الخصومات",
-      "total": "المبلغ الاجمالي",
-      "tax": "الضريبة"
+      "total": "الإجمالي النهائي"
     },
     "timeline": {
-      "title": "سير الطلب",
+      "title": "تتبع الطلب",
       "received": "تم استلام الطلب",
-      "awaiting_store": "بانتظار قبول المتجر",
-      "preparing": "جاري تجهيز الطلب",
-      "handed_to_courier": "تم تسليم الطلب لمندوب التوصيل",
-      "delivered": "تم التوصيل",
-      "cancelled": "تم إلغاء الطلب"
+      "confirmed": "تم تأكيد الطلب",
+      "processing": "تم تجهيز الطلب",
+      "shipped": "تم الشحن",
+      "in_transit": "الطلب في الطريق",
+      "delivered": "تم الاستلام",
+      "not_started": "لم تبدأ بعد",
+      "transit_note": "طلبك في طريقه إليك"
     },
     "empty_current": {
       "title": "لا توجد طلبات بعد",
@@ -389,9 +387,21 @@
       "title": "لا توجد طلبات سابقة",
       "message": "ستظهر هنا جميع الطلبات التي قمت بإرسالها سابقًا",
       "action": "تصفّح المنتجات"
-    }
+    },
+    "active": {
+      "store_name": "دكتور جبل",
+      "order_number": "رقم الطلب"
+    },
+    "summary": {
+      "title": "ملخص الطلب"
+    },
+    "cancellation_reason": "سبب إلغاء الطلب",
+    "cancellation_reason_empty": "لم يُذكر سبب لإلغاء هذا الطلب."
   },
   "product_details": {
+    "standard_option": "أساسي",
+    "low_stock": "باقي {count} فقط",
+    "unavailable_option": "غير متوفر",
     "viewers_now": "يشاهدون الآن",
     "details_title": "تفاصيل المنتج",
     "add_to_cart": "أضف للسلة",
@@ -411,6 +421,11 @@
     "share_message": "شاهد {name} على تطبيق د. جبل"
   },
   "cart": {
+    "add_note": "أضف ملاحظة للمنتج",
+    "edit_note": "تعديل",
+    "note_title": "ملاحظة على المنتج",
+    "note_hint": "اكتب أي تفاصيل تخص هذا المنتج",
+    "save_note": "حفظ الملاحظة",
     "items_count": "عدد المنتجات: {count}",
     "add_more": "اضف المزيد",
     "subtotal": "المجموع الفرعي",
@@ -424,6 +439,7 @@
     "increase": "زيادة الكمية"
   },
   "checkout": {
+    "item_note": "ملاحظة: {note}",
     "delivery_address": "عنوان التوصيل",
     "choose_address": "اختر عنوان التوصيل",
     "order_summary": "ملخص الطلب",
@@ -438,13 +454,14 @@
     "cash": "الدفع عند الاستلام",
     "payment_summary": "ملخص الدفع",
     "subtotal": "المجموع الفرعي",
-    "savings": "قيمة التوفير",
-    "discounts": "الخصومات",
-    "delivery_fee": "رسوم التوصيل",
-    "total": "المبلغ الاجمالي",
-    "savings_info": "إجمالي ما وفّرته بفضل الخصومات على المنتجات.",
-    "discounts_info": "يتم تطبيق الخصومات تلقائيًا حسب العروض المتاحة",
-    "delivery_fee_info": "رسوم التوصيل حسب إعدادات المتجر، وتصبح مجانية عند بلوغ الحد المحدد",
+    "discount": "الخصم",
+    "vat_label": "ضريبة القيمة المضافة ({rate}٪)",
+    "vat_title": "ضريبة القيمة المضافة",
+    "shipping_fees": "رسوم الشحن والتوصيل",
+    "total": "الإجمالي",
+    "discount_info": "قيمة الخصم الذي أتاحه كود الخصم الذي أدخلته، وتُحسب الضريبة بعد خصمها من مجموع المنتجات.",
+    "vat_info": "ضريبة تُحتسب على قيمة المنتجات بعد الخصم، وفق النسبة المعتمدة لدى المتجر، وتُضاف إلى المبلغ الإجمالي.",
+    "shipping_fees_info": "رسوم توصيل الطلب إلى عنوانك حسب ما يحدده المتجر، وتسقط عنك إذا بلغت قيمة مشترياتك الحدّ المقرَّر للتوصيل المجاني.",
     "got_it": "فهمت",
     "confirm_order": "تأكيد الطلب",
     "terms_prefix": "بالمتابعة أنت توافق على",
@@ -455,8 +472,7 @@
     "placed_message": "شكراً لك! تم إرسال طلبك بنجاح وسنقوم بتوصيله قريباً.",
     "back_home": "العودة للرئيسية",
     "order_failed": "تعذّر إتمام الطلب، حاول مرة أخرى",
-    "load_failed": "تعذّر تحميل صفحة الطلب",
-    "tax": "الضريبة"
+    "load_failed": "تعذّر تحميل صفحة الطلب"
   },
   "search": {
     "hint": "ابحث عن منتج ...",

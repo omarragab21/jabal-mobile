@@ -14,7 +14,6 @@ import 'package:dr_jabel/features/address/data/repositories/location_repository_
 import 'package:dr_jabel/features/address/data/repositories/places_repository_impl.dart';
 import 'package:dr_jabel/features/address/data/repositories/service_area_delivery_repository.dart';
 import 'package:dr_jabel/features/address/domain/entities/address.dart';
-import 'package:dr_jabel/features/address/domain/entities/address_type.dart';
 import 'package:dr_jabel/features/address/domain/entities/delivery_location.dart';
 import 'package:dr_jabel/features/address/domain/entities/delivery_zone.dart';
 import 'package:dr_jabel/features/address/domain/entities/geo_point.dart';
@@ -35,11 +34,12 @@ const _amman = GeoPoint(31.9539, 35.9106);
 const _irbid = GeoPoint(32.5556, 35.8469);
 const _home = Address(
   id: 'a1',
-  title: 'My Home',
-  details: '32, سهيل بن عمرو, طبربور',
-  point: GeoPoint(31.9863, 35.9814),
-  type: AddressType.apartment,
-  phone: '079XXXXXXX',
+  name: 'Aws Ahmad',
+  details: 'شارع سهيل بن عمرو، عمارة 32',
+  phone: '+962791234567',
+  city: 'عمّان',
+  area: 'طبربور',
+  notes: 'call before arrival',
 );
 
 /// An [ApiClient] that answers from a script and remembers the last call.
@@ -118,12 +118,6 @@ void main() {
         isTrue,
       );
     });
-
-    test('AddressType.parse falls back to other', () {
-      expect(AddressType.parse('house'), AddressType.house);
-      expect(AddressType.parse('castle'), AddressType.other);
-      expect(AddressType.parse(null), AddressType.other);
-    });
   });
 
   group('addresses on the server', () {
@@ -148,38 +142,70 @@ void main() {
       expect(AddressModel.tryFromJson({'name': 'x'}), isNull);
       final loose = AddressModel.tryFromJson({'id': 7, 'is_default': 1})!;
       expect(loose.id, '7');
-      expect(loose.point, isNull);
       expect(loose.isDefault, isTrue);
     });
 
-    test('the server names a new address; what it cannot keep stays on the '
-        'device', () async {
+    test('reads a record the website saved', () {
+      final read = AddressModel.tryFromJson({
+        'id': 13,
+        'name': 'Aws Ahmad',
+        'phone_number': '+962791234567',
+        'city': 'عمّان، عبدون',
+        'area': 'عبدون',
+        'address': 'شارع الأمير هاشم',
+        'notes': null,
+        'is_default': false,
+      })!;
+      expect(read.name, 'Aws Ahmad');
+      expect(read.city, 'عمّان');
+      expect(read.area, 'عبدون');
+      expect(read.cityLine, 'عمّان، عبدون');
+      expect(read.details, 'شارع الأمير هاشم');
+      expect(read.notes, '');
+      // an older record with the area only in its own field
+      final older = AddressModel.tryFromJson({
+        'id': 1,
+        'city': 'عمّان',
+        'area': 'طبربور',
+      })!;
+      expect((older.city, older.area), ('عمّان', 'طبربور'));
+    });
+
+    test('sends exactly what the website sends', () {
+      expect(AddressModel.toJson(_home.copyWith(isDefault: true)), {
+        'name': 'Aws Ahmad',
+        'phone_number': '+962791234567',
+        'city': 'عمّان، طبربور',
+        'area': 'طبربور',
+        'address': 'شارع سهيل بن عمرو، عمارة 32',
+        'notes': 'call before arrival',
+        'is_default': true,
+      });
+      expect(AddressModel.toJson(_home.copyWith(notes: ''))['notes'], isNull);
+    });
+
+    test('the server names a new address and keeps all of it', () async {
       final (repository, remote, _) = await make();
       final saved =
           ((await repository.saveAddress(_home.copyWith(id: '')))
                   as Success<Address>)
               .data;
       expect(saved.id, '1');
-      expect(remote.records.single['name'], _home.title);
-      expect(remote.records.single['city'], isNotEmpty);
-      expect(remote.records.single['area'], isNotEmpty);
+      expect(remote.records.single['name'], _home.name);
+      expect(remote.records.single['city'], 'عمّان، طبربور');
       final read = (await list(repository)).single;
-      expect(read.point, _home.point);
-      expect(read.type, _home.type);
-      expect(read.details, _home.details);
+      expect(read, _home.copyWith(id: '1', isDefault: true));
     });
 
-    test(
-      'details saved here are dropped when the address changed elsewhere',
-      () async {
-        final (repository, remote, _) = await make();
-        await repository.saveAddress(_home.copyWith(id: ''));
-        remote.records.single['address'] = 'another street';
-        final read = (await list(repository)).single;
-        expect(read.details, 'another street');
-        expect(read.point, isNull);
-      },
-    );
+    test('a second address saved as default takes the mark', () async {
+      final (repository, remote, _) = await make();
+      await repository.saveAddress(_home.copyWith(id: ''));
+      await repository.saveAddress(
+        _home.copyWith(id: '', name: 'Office', isDefault: true),
+      );
+      final all = await list(repository);
+      expect(all.where((a) => a.isDefault).single.name, 'Office');
+    });
 
     test('update, delete and the delivery choice', () async {
       final (repository, remote, _) = await make();
@@ -188,8 +214,11 @@ void main() {
                   as Success<Address>)
               .data;
       await repository.setDeliveryLocation(DeliveryLocation.saved(saved));
-      await repository.saveAddress(saved.copyWith(title: 'Renamed'));
-      expect((await chosen(repository))?.label, 'Renamed');
+      await repository.saveAddress(
+        saved.copyWith(city: 'إربد', area: 'الحصن', details: 'Main St'),
+      );
+      expect((await chosen(repository))?.label, 'إربد');
+      expect((await chosen(repository))?.details, 'إربد، الحصن - Main St');
       await repository.deleteAddress(saved.id);
       expect(remote.records, isEmpty);
       expect(await chosen(repository), isNull);
@@ -211,7 +240,6 @@ void main() {
         StorageKeys.deliverySelection: '{broken',
       });
       final local = StorageAddressLocalDataSource(storage);
-      expect(local.readDetails(), isEmpty);
       expect(local.readDeliveryLocation(), isNull);
     });
   });
@@ -396,7 +424,7 @@ void main() {
         final cubit = await make(const {}, server);
         await cubit.load();
         expect(await cubit.saveAndSelect(_home.copyWith(id: '')), isNull);
-        expect(cubit.state.addresses.single.title, _home.title);
+        expect(cubit.state.addresses.single.name, _home.name);
         expect(cubit.state.selection?.isSaved, isTrue);
         expect(cubit.state.hint, isNull);
 
@@ -415,11 +443,36 @@ void main() {
         await cubit.close();
         final again = await make(saved, server);
         await again.load();
-        expect(again.state.addresses.single.title, _home.title);
+        expect(again.state.addresses.single.name, _home.name);
         expect(again.state.selection, place);
         await again.close();
       },
     );
+
+    test('an address saved as the default stays the default', () async {
+      final server = FakeAddressRemote();
+      final cubit = await make(const {}, server);
+      await cubit.load();
+      await cubit.saveAddress(_home.copyWith(id: ''));
+      await cubit.saveAddress(
+        _home.copyWith(id: '', name: 'Office', isDefault: true),
+      );
+      // staging's set-default would flip it off again: it is not sent
+      expect(server.setDefaultCalls, 0);
+      expect(cubit.state.selection?.addressId, '2');
+      expect(
+        cubit.state.addresses.where((a) => a.isDefault).single.name,
+        'Office',
+      );
+      // choosing the other one moves the mark
+      await cubit.selectAddress(cubit.state.addresses.last);
+      expect(server.setDefaultCalls, 1);
+      expect(
+        server.records.where((r) => r['is_default'] == true).single['name'],
+        _home.name,
+      );
+      await cubit.close();
+    });
 
     test('removing the delivery address clears the choice', () async {
       final cubit = await make();
@@ -430,6 +483,29 @@ void main() {
       expect(cubit.state.addresses, isEmpty);
       expect(cubit.state.selection, isNull);
       expect(cubit.state.hint, DeliveryHint.chooseAddress);
+      await cubit.close();
+    });
+
+    test('removing the default delivery address falls back to the new '
+        'default', () async {
+      final server = FakeAddressRemote();
+      final cubit = await make(const {}, server);
+      await cubit.load();
+      await cubit.saveAddress(_home.copyWith(id: ''));
+      await cubit.saveAddress(_home.copyWith(id: '', name: 'Office'));
+      await cubit.saveAddress(
+        _home.copyWith(id: '', name: 'Gym', isDefault: true),
+      );
+      expect(cubit.state.selection?.addressId, '3');
+      await cubit.removeAddress('3');
+      // the server moved the mark to the newest one left; the order goes there
+      expect(cubit.state.selection?.addressId, '2');
+      expect(cubit.state.selection?.label, _home.city);
+      expect(server.setDefaultCalls, 0);
+      expect(
+        server.records.where((r) => r['is_default'] == true).single['name'],
+        'Office',
+      );
       await cubit.close();
     });
 

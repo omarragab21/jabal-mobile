@@ -8,10 +8,10 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_sub_page.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../address/domain/entities/address.dart';
-import '../../../address/domain/entities/address_type.dart';
 import '../../../address/presentation/cubit/delivery_location_cubit.dart';
 import '../../../address/presentation/cubit/delivery_location_state.dart';
 import '../../../auth/presentation/auth_messages.dart';
+import '../../domain/entities/checkout_entities.dart';
 import '../cubit/checkout_cubit.dart';
 import '../widgets/checkout_dialogs.dart';
 import '../widgets/checkout_section.dart';
@@ -84,13 +84,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
     }
   }
 
-  void _info(BuildContext context, PriceInfo info) {
-    final key = switch (info) {
-      PriceInfo.savings => 'savings',
-      PriceInfo.discounts => 'discounts',
-      PriceInfo.delivery => 'delivery_fee',
+  void _info(BuildContext context, PriceInfo info, CheckoutPricing pricing) {
+    final (title, message) = switch (info) {
+      PriceInfo.discount => (_t('discount'), _t('discount_info')),
+      PriceInfo.vat => (
+        PriceSummaryContent.vatLabel(context, pricing.taxRate),
+        _t('vat_info'),
+      ),
+      PriceInfo.shipping => (_t('shipping_fees'), _t('shipping_fees_info')),
     };
-    showCheckoutInfoSheet(context, title: _t(key), message: _t('${key}_info'));
+    showCheckoutInfoSheet(context, title: title, message: message);
   }
 
   @override
@@ -164,8 +167,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             : saved.first;
                         return DeliveryAddressTile(
                           location: state.address,
-                          type: address?.type ?? AddressType.other,
-                          phone: address?.phone ?? '',
+                          address: address,
                           onTap: () => widget.onChangeAddress(context),
                         );
                       },
@@ -192,7 +194,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     divider: false,
                     child: PriceSummaryContent(
                       pricing: state.pricing,
-                      onInfo: (info) => _info(context, info),
+                      onInfo: (info) => _info(context, info, state.pricing),
                     ),
                   ),
                 ],

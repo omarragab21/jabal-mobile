@@ -8,13 +8,29 @@ import '../status_style.dart';
 
 /// Pill with a coloured dot and the status name.
 class OrderStatusChip extends StatelessWidget {
-  const OrderStatusChip({super.key, required this.status});
+  const OrderStatusChip({super.key, required this.status, this.solid = false});
 
   final OrderStatus status;
+
+  /// Filled with the status colour and white text (the details page badge).
+  final bool solid;
 
   @override
   Widget build(BuildContext context) {
     final style = OrderStatusStyle.of(status);
+    if (solid) {
+      return Container(
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: style.foreground,
+          borderRadius: BorderRadius.circular(100.r),
+        ),
+        child: Text(
+          status.labelKey.tr(context: context),
+          style: AppTextStyles.textSmRegular.copyWith(color: Colors.white),
+        ),
+      );
+    }
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
       decoration: BoxDecoration(

@@ -12,14 +12,19 @@ import 'presentation/cubit/order_details_cubit.dart';
 import 'presentation/cubit/orders_cubit.dart';
 import 'presentation/pages/order_details_page.dart';
 import 'presentation/pages/orders_page.dart';
+import 'presentation/widgets/home_active_orders.dart';
 
 /// The orders feature: the lists (current and previous) and one order's page.
 class OrdersModule {
   OrdersModule({
     required OrdersRemoteDataSource remote,
     Future<void> Function(BuildContext context)? openSupport,
+    this.activeOrdersRefresh = const Duration(minutes: 1),
   }) : _repository = OrdersRepositoryImpl(remote),
        _openSupport = openSupport;
+
+  /// How often the home delivery cards ask the server again; null never.
+  final Duration? activeOrdersRefresh;
 
   final OrdersRepository _repository;
   final Future<void> Function(BuildContext context)? _openSupport;
@@ -37,6 +42,20 @@ class OrdersModule {
       builder: (pageContext) => OrdersPage(
         onOpenOrder: (order) => _openDetails(pageContext, order),
         onDiscoverProducts: onDiscoverProducts,
+      ),
+    ),
+  );
+
+  /// The delivery cards of the orders still on their way, for the home
+  /// page under the banner. Empty when there are none.
+  Widget activeOrders() => BlocProvider(
+    create: (_) =>
+        OrdersCubit(getOrders: GetOrders(_repository), changes: _changes.stream)
+          ..load(),
+    child: Builder(
+      builder: (context) => HomeActiveOrders(
+        refreshEvery: activeOrdersRefresh,
+        onOpenOrder: (order) => _openDetails(context, order),
       ),
     ),
   );

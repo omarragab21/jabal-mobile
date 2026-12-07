@@ -43,11 +43,17 @@ class CartProduct extends Equatable {
 
 /// A cart row with its product: [quantity] of [product].
 class CartItem extends Equatable {
-  const CartItem({required this.product, required this.quantity})
-    : assert(quantity > 0);
+  const CartItem({
+    required this.product,
+    required this.quantity,
+    this.note = '',
+  }) : assert(quantity > 0);
 
   final CartProduct product;
   final int quantity;
+
+  /// What the customer wrote for this product; empty when nothing.
+  final String note;
 
   double get total => product.finalPrice * quantity;
 
@@ -55,7 +61,7 @@ class CartItem extends Equatable {
   double get savings => (product.price - product.finalPrice) * quantity;
 
   @override
-  List<Object?> get props => [product, quantity];
+  List<Object?> get props => [product, quantity, note];
 }
 
 /// Everything in the cart, with the totals the pages show.

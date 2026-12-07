@@ -11,6 +11,7 @@ import '../../domain/entities/cart.dart';
 import '../cubit/cart_cubit.dart';
 import '../widgets/cart_empty_view.dart';
 import '../widgets/cart_item_tile.dart';
+import '../widgets/item_note_sheet.dart';
 
 /// The cart tab: how many products, "add more", the rows, and the subtotal
 /// with the button that continues to checkout. Empty, it invites to the
@@ -139,6 +140,14 @@ class _Filled extends StatelessWidget {
                       ? null
                       : () => cubit.increment(item),
                   onDecrement: () => cubit.decrement(item),
+                  onNote: () async {
+                    final note = await showItemNoteSheet(
+                      context,
+                      productName: item.product.name,
+                      note: item.note,
+                    );
+                    if (note != null) await cubit.setNote(item, note);
+                  },
                 ),
                 SizedBox(height: 24.h),
               ],

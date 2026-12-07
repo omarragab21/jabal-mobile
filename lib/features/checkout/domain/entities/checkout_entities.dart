@@ -40,6 +40,7 @@ class CheckoutPricing extends Equatable {
     required this.deliveryFee,
     required this.tax,
     required this.total,
+    this.taxRate = 0,
   });
 
   /// The products, after their own discounts.
@@ -51,6 +52,9 @@ class CheckoutPricing extends Equatable {
   final double deliveryFee;
   final double tax;
 
+  /// The tax percentage behind [tax], shown in its row's label.
+  final double taxRate;
+
   /// subtotal - promo + tax + delivery.
   final double total;
 
@@ -61,19 +65,27 @@ class CheckoutPricing extends Equatable {
     promoDiscount,
     deliveryFee,
     tax,
+    taxRate,
     total,
   ];
 }
 
 /// One row of the order to place.
 class OrderLineRequest extends Equatable {
-  const OrderLineRequest({required this.productId, required this.quantity});
+  const OrderLineRequest({
+    required this.productId,
+    required this.quantity,
+    this.note,
+  });
 
   final int productId;
   final int quantity;
 
+  /// What the customer wrote for this product.
+  final String? note;
+
   @override
-  List<Object?> get props => [productId, quantity];
+  List<Object?> get props => [productId, quantity, note];
 }
 
 /// The order the customer confirmed, paid in cash on delivery.

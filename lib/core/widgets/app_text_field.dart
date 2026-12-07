@@ -8,6 +8,7 @@ import '../theme/app_text_styles.dart';
 /// Label + bordered 44pt input (design "Input field"). Border turns green on
 /// focus and red when [errorText] is set. [leading] is placed at the start
 /// edge inside the border (e.g. the dial-code block), [trailing] at the end.
+/// [minLines] above one makes it a text area that grows up to [maxLines].
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
@@ -26,7 +27,9 @@ class AppTextField extends StatefulWidget {
     this.focusNode,
     this.textDirection,
     this.textAlign,
-  });
+    this.minLines = 1,
+    this.maxLines = 1,
+  }) : assert(minLines <= maxLines);
 
   final String label;
   final String hint;
@@ -45,6 +48,10 @@ class AppTextField extends StatefulWidget {
   /// Force a direction for the typed text (e.g. LTR digits for phones).
   final TextDirection? textDirection;
   final TextAlign? textAlign;
+
+  /// Lines the box shows when empty; above one it is a text area.
+  final int minLines;
+  final int maxLines;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -78,6 +85,8 @@ class _AppTextFieldState extends State<AppTextField> {
       widget.keyboardType == TextInputType.name ||
       widget.keyboardType == TextInputType.phone;
 
+  bool get _multiline => widget.maxLines > 1;
+
   @override
   Widget build(BuildContext context) {
     final hasError = widget.errorText != null;
@@ -98,7 +107,8 @@ class _AppTextFieldState extends State<AppTextField> {
         ),
         SizedBox(height: 6.h),
         Container(
-          height: 44.h,
+          height: _multiline ? null : 44.h,
+          constraints: _multiline ? BoxConstraints(minHeight: 44.h) : null,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: AppColors.white,
@@ -115,7 +125,11 @@ class _AppTextFieldState extends State<AppTextField> {
                   obscureText: widget.obscureText,
                   autocorrect: !_verbatim,
                   enableSuggestions: !_verbatim,
-                  keyboardType: widget.keyboardType,
+                  keyboardType:
+                      widget.keyboardType ??
+                      (_multiline ? TextInputType.multiline : null),
+                  minLines: widget.minLines,
+                  maxLines: widget.maxLines,
                   textInputAction: widget.textInputAction,
                   inputFormatters: widget.inputFormatters,
                   onChanged: widget.onChanged,
@@ -133,7 +147,10 @@ class _AppTextFieldState extends State<AppTextField> {
                     ),
                     border: InputBorder.none,
                     isCollapsed: true,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 14.w),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: _multiline ? 12.h : 0,
+                    ),
                   ),
                 ),
               ),

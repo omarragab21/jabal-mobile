@@ -6,6 +6,7 @@ import 'package:dr_jabel/core/storage/storage_keys.dart';
 import 'package:dr_jabel/core/widgets/count_badge.dart';
 import '../fakes/mock_cart_repository.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/add_to_cart.dart';
+import 'package:dr_jabel/features/cart/domain/usecases/cart_use_cases.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/update_cart_item.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/watch_cart_count.dart';
 import '../fakes/mock_product_details_remote_data_source.dart';
@@ -47,6 +48,7 @@ ProductDetailsCubit _cubit(
   ),
   addToCart: AddToCart(cart),
   updateCartItem: UpdateCartItem(cart),
+  replaceCartItem: ReplaceCartItem(cart),
   watchCartCount: WatchCartCount(cart),
   shareLink: ShareLink(
     opener ?? RecordingLinkOpener(),
