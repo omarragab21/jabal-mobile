@@ -15,19 +15,13 @@ class ProfileRepositoryImpl implements ProfileRepository {
   /// Where the signed-in user is saved, so every page shows a change at once.
   final AuthLocalDataSource _session;
 
+  /// The server's answer is the truth, also where it has no value: a birth
+  /// date removed elsewhere is removed here too.
   Future<Result<UserProfile>> _run(
-    Future<AuthUserModel> Function() call, {
-    DateTime? sentBirthDate,
-  }) async {
+    Future<AuthUserModel> Function() call,
+  ) async {
     try {
-      var user = await call();
-      // The server may not keep a birth date yet (it answers without one):
-      // keep the day the customer chose, or the one saved on this device.
-      if (user.birthDate == null) {
-        user = user.withBirthDate(
-          sentBirthDate ?? _session.readSession()?.user.birthDate,
-        );
-      }
+      final user = await call();
       // Nothing to refresh when the session ended while the call was away.
       if (_session.readSession() != null) await _session.saveUser(user);
       return Success(
@@ -73,11 +67,6 @@ class ProfileRepositoryImpl implements ProfileRepository {
       _run(() => _remote.updateProfile(phone: e164));
 
   @override
-  Future<Result<UserProfile>> updateBirthDate(DateTime day) {
-    final date = DateTime(day.year, day.month, day.day);
-    return _run(
-      () => _remote.updateProfile(birthDate: date),
-      sentBirthDate: date,
-    );
-  }
+  Future<Result<UserProfile>> updateBirthDate(DateTime day) =>
+      _run(() => _remote.updateProfile(birthDate: day));
 }

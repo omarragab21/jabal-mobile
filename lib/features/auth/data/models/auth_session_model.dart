@@ -47,17 +47,6 @@ class AuthUserModel extends AuthUser {
     birthDate: user.birthDate,
   );
 
-  /// The same user with [day] as the birth date.
-  AuthUserModel withBirthDate(DateTime? day) => AuthUserModel(
-    id: id,
-    name: name,
-    email: email,
-    phone: phone,
-    imageUrl: imageUrl,
-    createdAt: createdAt,
-    birthDate: day,
-  );
-
   /// `YYYY-MM-DD` (a longer timestamp is cut to its day) -> that day at local
   /// midnight; null when [value] is not a day.
   static DateTime? parseDay(Object? value) {

@@ -284,7 +284,7 @@ void main() {
     });
     testWidgets('change the birth date (Arabic): iOS wheel picker, saved, '
         'shown in Arabic', (tester) async {
-      final account = FakeAccount()..keepsBirthDate = true;
+      final account = FakeAccount();
       await open(tester, account: account);
       await _tapRow(tester, 'birth-date');
       expect(find.byType(EditBirthDateSheet), findsOneWidget);
@@ -316,24 +316,32 @@ void main() {
       expect(prefs.getString(StorageKeys.authUser), contains('1990-05-17'));
     });
 
-    testWidgets('the server forgets the birth date: the chosen day stays on '
-        'this device', (tester) async {
-      final account = FakeAccount(); // does not keep birth_date
+    testWidgets('the birth date shown is the server\'s: changed or removed '
+        'elsewhere, the page follows', (tester) async {
+      final account = FakeAccount()
+        ..user = fakeUser(birthDate: DateTime(1985, 12, 3));
       await open(tester, account: account);
-      await _tapRow(tester, 'birth-date');
-      tester
-          .widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker))
-          .onDateTimeChanged(DateTime(1985, 12, 3));
-      await tester.pumpAndSettle();
-      await save(tester);
-      expect(account.user.birthDate, isNull);
-      expect(
-        find.descendant(
-          of: _row('birth-date'),
-          matching: find.textContaining('ديسمبر'),
-        ),
-        findsOneWidget,
+      Finder shows(String text) => find.descendant(
+        of: _row('birth-date'),
+        matching: find.textContaining(text),
       );
+      Future<void> pullToRefresh() async {
+        await tester.drag(_row('birth-date'), const Offset(0, 400));
+        await tester.pumpAndSettle();
+      }
+
+      expect(shows('ديسمبر'), findsOneWidget);
+
+      account.user = fakeUser(birthDate: DateTime(1992, 7, 20));
+      await pullToRefresh();
+      expect(shows('يوليو'), findsOneWidget);
+
+      account.user = fakeUser();
+      await pullToRefresh();
+      expect(shows('غير محدد'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(StorageKeys.authUser), isNot(contains('1985')));
+      expect(prefs.getString(StorageKeys.authUser), isNot(contains('1992')));
     });
 
     testWidgets('birth date in English, and a failure is shown', (

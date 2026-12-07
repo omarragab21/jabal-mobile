@@ -16,12 +16,14 @@ AuthUserModel fakeUser({
   String name = 'Sara Ali',
   String email = fakeEmail,
   String? phone = '+962791234567',
+  DateTime? birthDate,
 }) => AuthUserModel(
   id: '7',
   name: name,
   email: email,
   phone: phone,
   createdAt: DateTime.utc(2026, 3, 15, 10, 30),
+  birthDate: birthDate,
 );
 
 /// What a saved session looks like in the preferences.
@@ -38,10 +40,6 @@ class FakeAccount {
   AuthUserModel user = fakeUser();
   AppException? failure;
   int logouts = 0;
-
-  /// Whether the fake server stores and returns `birth_date`. The real one
-  /// ignores it for now.
-  bool keepsBirthDate = false;
 
   void check() {
     if (failure case final error?) throw error;
@@ -126,7 +124,7 @@ class FakeProfileRemote implements ProfileRemoteDataSource {
       email: email ?? old.email,
       phone: phone ?? old.phone,
       createdAt: old.createdAt,
-      birthDate: account.keepsBirthDate ? (birthDate ?? old.birthDate) : null,
+      birthDate: birthDate ?? old.birthDate,
     );
   }
 }
