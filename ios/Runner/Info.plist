@@ -28,6 +28,8 @@
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Dr Jabal uses your location to find your delivery address and the nearest pharmacy.</string>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

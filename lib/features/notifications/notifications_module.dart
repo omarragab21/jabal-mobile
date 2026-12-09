@@ -26,6 +26,7 @@ class NotificationsModule {
     FirebaseMessagingDataSource? messaging,
     LocalNotificationsDataSource? local,
     this.onTokenAvailable,
+    this.localStatusAlerts = false,
   }) : _languageCode = languageCode,
        _onOpenOrderDetails = onOpenOrderDetails,
        _tracker = OrderStatusTracker(_storage) {
@@ -43,6 +44,11 @@ class NotificationsModule {
   final void Function(String orderId) _onOpenOrderDetails;
   final OrderStatusTracker _tracker;
   final Future<void> Function(String token)? onTokenAvailable;
+
+  /// Whether the app itself raises a notification when polling sees an order
+  /// status change. Off by default: the backend pushes these through FCM, so
+  /// turning it on would show every change twice.
+  final bool localStatusAlerts;
 
   late final NotificationsRepository _repository;
 
@@ -66,9 +72,15 @@ class NotificationsModule {
 
     await _repository.initialize(onNotificationTap: handlePayload);
 
-    final token = await _repository.getToken();
-    if (token != null && token.isNotEmpty) {
-      await _persistToken(token);
+    // Only register with FCM while notifications are on; otherwise the device
+    // stays unreachable for pushes until the user turns them back on.
+    if (isNotificationsEnabled) {
+      final token = await _repository.getToken();
+      if (token != null && token.isNotEmpty) {
+        await _persistToken(token);
+      }
+    } else {
+      await _repository.setPushEnabled(false);
     }
 
     _tokenSub = _repository.onTokenRefresh.listen((refreshed) {
@@ -81,6 +93,18 @@ class NotificationsModule {
     if (launchPayload != null) {
       handlePayload(launchPayload);
     }
+  }
+
+  /// Applies the Settings switch: turning it off unregisters the device from
+  /// FCM (so background pushes stop too); turning it on registers it again.
+  Future<void> setEnabled(bool enabled) async {
+    if (!enabled) {
+      await _repository.setPushEnabled(false);
+      return;
+    }
+    await _repository.setPushEnabled(true);
+    final token = await _repository.getToken();
+    if (token != null && token.isNotEmpty) await _persistToken(token);
   }
 
   /// Called once the main authenticated shell is mounted so any notification
@@ -125,8 +149,10 @@ class NotificationsModule {
 
   /// Compares freshly fetched [orders] with the last known status snapshot and
   /// triggers a local notification for every order whose status changed (e.g.
-  /// confirmed, processing, shipped, delivered/received, cancelled).
+  /// confirmed, processing, shipped, delivered/received, cancelled). Only when
+  /// [localStatusAlerts] is on; otherwise FCM is the single source of these.
   Future<void> syncOrderStatuses(List<Order> orders) async {
+    if (!localStatusAlerts) return;
     final changed = await _tracker.detectChanges(orders);
     if (!isNotificationsEnabled || changed.isEmpty) return;
     final lang = _languageCode();

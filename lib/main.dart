@@ -82,10 +82,7 @@ Future<void> main() async {
   runApp(
     AppLocalization.wrap(
       startLocale: localeService.load(),
-      child: MyApp(
-        router: router,
-        localeService: localeService,
-      ),
+      child: MyApp(router: router, localeService: localeService),
     ),
   );
 }
@@ -292,7 +289,10 @@ AppRouter buildAppRouter(
         address: address,
         support: support,
         legal: legal,
-        settings: SettingsModule(storage),
+        settings: SettingsModule(
+          storage,
+          onNotificationsChanged: notifications.setEnabled,
+        ),
       ),
     ),
   );

@@ -18,6 +18,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 abstract class FirebaseMessagingDataSource {
   Future<void> initialize();
   Future<String?> getToken();
+
+  /// Registers (`true`) or unregisters (`false`) this device with FCM. While
+  /// unregistered the server cannot reach it, so the system shows nothing.
+  Future<void> setPushEnabled(bool enabled);
   Stream<String> get onTokenRefresh;
   Stream<RemoteMessage> get onMessage;
   Stream<RemoteMessage> get onMessageOpenedApp;
@@ -54,6 +58,10 @@ class FirebaseMessagingDataSourceImpl implements FirebaseMessagingDataSource {
     await _messaging.register();
     return null;
   }
+
+  @override
+  Future<void> setPushEnabled(bool enabled) =>
+      enabled ? _messaging.register() : _messaging.unregister();
 
   @override
   Stream<String> get onTokenRefresh => _messaging.onRegistered;

@@ -28,77 +28,84 @@ const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 
 void main() {
   group('NotificationsModule unit tests', () {
-    test('notifies when an order is received and attaches order_id payload', () async {
-      SharedPreferences.setMockInitialValues({
-        StorageKeys.languageCode: 'ar',
-        StorageKeys.notificationsEnabled: true,
-      });
-      final storage = await SharedPrefsStorage.create();
-      final repo = FakeNotificationsRepository();
-      final opened = <String>[];
+    test(
+      'notifies when an order is received and attaches order_id payload',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          StorageKeys.languageCode: 'ar',
+          StorageKeys.notificationsEnabled: true,
+        });
+        final storage = await SharedPrefsStorage.create();
+        final repo = FakeNotificationsRepository();
+        final opened = <String>[];
 
-      final module = NotificationsModule(
-        storage,
-        languageCode: () => 'ar',
-        onOpenOrderDetails: opened.add,
-        repository: repo,
-      );
+        final module = NotificationsModule(
+          storage,
+          languageCode: () => 'ar',
+          onOpenOrderDetails: opened.add,
+          repository: repo,
+        );
 
-      await module.initialize();
-      module.markNavigationReady();
+        await module.initialize();
+        module.markNavigationReady();
 
-      await module.notifyOrderReceived(orderId: '42', orderNumber: 'ORD-42');
+        await module.notifyOrderReceived(orderId: '42', orderNumber: 'ORD-42');
 
-      expect(repo.shown, hasLength(1));
-      expect(repo.shown.single.title, 'تم استلام طلبك بنجاح');
-      expect(repo.shown.single.body, contains('ORD-42'));
-      expect(repo.shown.single.payload.orderId, '42');
-      expect(repo.shown.single.payload.kind, NotificationKind.orderReceived);
+        expect(repo.shown, hasLength(1));
+        expect(repo.shown.single.title, 'تم استلام طلبك بنجاح');
+        expect(repo.shown.single.body, contains('ORD-42'));
+        expect(repo.shown.single.payload.orderId, '42');
+        expect(repo.shown.single.payload.kind, NotificationKind.orderReceived);
 
-      // Tapping that notification opens order details for ID 42.
-      repo.simulateTap(repo.shown.single.payload);
-      expect(opened, ['42']);
-    });
+        // Tapping that notification opens order details for ID 42.
+        repo.simulateTap(repo.shown.single.payload);
+        expect(opened, ['42']);
+      },
+    );
 
-    test('detects order status transitions without spamming initial load', () async {
-      SharedPreferences.setMockInitialValues({
-        StorageKeys.languageCode: 'ar',
-        StorageKeys.notificationsEnabled: true,
-      });
-      final storage = await SharedPrefsStorage.create();
-      final repo = FakeNotificationsRepository();
+    test(
+      'detects order status transitions without spamming initial load',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          StorageKeys.languageCode: 'ar',
+          StorageKeys.notificationsEnabled: true,
+        });
+        final storage = await SharedPrefsStorage.create();
+        final repo = FakeNotificationsRepository();
 
-      final module = NotificationsModule(
-        storage,
-        languageCode: () => 'ar',
-        onOpenOrderDetails: (_) {},
-        repository: repo,
-      );
+        final module = NotificationsModule(
+          storage,
+          languageCode: () => 'ar',
+          onOpenOrderDetails: (_) {},
+          repository: repo,
+          localStatusAlerts: true,
+        );
 
-      final pending = OrderModel.fromJson(
-        orderJson(id: 99, number: 'ORD-99', status: 'pending'),
-        'ar',
-      );
-      final delivered = OrderModel.fromJson(
-        orderJson(id: 99, number: 'ORD-99', status: 'delivered'),
-        'ar',
-      );
+        final pending = OrderModel.fromJson(
+          orderJson(id: 99, number: 'ORD-99', status: 'pending'),
+          'ar',
+        );
+        final delivered = OrderModel.fromJson(
+          orderJson(id: 99, number: 'ORD-99', status: 'delivered'),
+          'ar',
+        );
 
-      // First load seeds the snapshot silently.
-      await module.syncOrderStatuses([pending]);
-      expect(repo.shown, isEmpty);
+        // First load seeds the snapshot silently.
+        await module.syncOrderStatuses([pending]);
+        expect(repo.shown, isEmpty);
 
-      // Status changed from pending -> completed/delivered: triggers notification.
-      await module.syncOrderStatuses([delivered]);
-      expect(repo.shown, hasLength(1));
-      expect(repo.shown.single.title, 'تم استلام وتسليم الطلب');
-      expect(repo.shown.single.body, contains('ORD-99'));
-      expect(repo.shown.single.payload.orderId, '99');
+        // Status changed from pending -> completed/delivered: triggers notification.
+        await module.syncOrderStatuses([delivered]);
+        expect(repo.shown, hasLength(1));
+        expect(repo.shown.single.title, 'تم استلام وتسليم الطلب');
+        expect(repo.shown.single.body, contains('ORD-99'));
+        expect(repo.shown.single.payload.orderId, '99');
 
-      // Re-fetching with the same status does not duplicate.
-      await module.syncOrderStatuses([delivered]);
-      expect(repo.shown, hasLength(1));
-    });
+        // Re-fetching with the same status does not duplicate.
+        await module.syncOrderStatuses([delivered]);
+        expect(repo.shown, hasLength(1));
+      },
+    );
 
     test('respects notifications_enabled toggle in settings', () async {
       SharedPreferences.setMockInitialValues({
@@ -118,30 +125,33 @@ void main() {
       expect(repo.shown, isEmpty);
     });
 
-    test('queues terminated-state launch payload until navigation is ready', () async {
-      SharedPreferences.setMockInitialValues({});
-      final storage = await SharedPrefsStorage.create();
-      final repo = FakeNotificationsRepository(
-        launchPayload: const NotificationPayload(
-          orderId: '77',
-          kind: NotificationKind.orderStatusChanged,
-        ),
-      );
-      final opened = <String>[];
+    test(
+      'queues terminated-state launch payload until navigation is ready',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final storage = await SharedPrefsStorage.create();
+        final repo = FakeNotificationsRepository(
+          launchPayload: const NotificationPayload(
+            orderId: '77',
+            kind: NotificationKind.orderStatusChanged,
+          ),
+        );
+        final opened = <String>[];
 
-      final module = NotificationsModule(
-        storage,
-        languageCode: () => 'ar',
-        onOpenOrderDetails: opened.add,
-        repository: repo,
-      );
+        final module = NotificationsModule(
+          storage,
+          languageCode: () => 'ar',
+          onOpenOrderDetails: opened.add,
+          repository: repo,
+        );
 
-      await module.initialize();
-      expect(opened, isEmpty);
+        await module.initialize();
+        expect(opened, isEmpty);
 
-      module.markNavigationReady();
-      expect(opened, ['77']);
-    });
+        module.markNavigationReady();
+        expect(opened, ['77']);
+      },
+    );
   });
 
   group('Notification tap -> OrderDetails routing', () {

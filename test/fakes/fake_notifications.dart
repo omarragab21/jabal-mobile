@@ -5,7 +5,10 @@ import 'package:dr_jabel/features/notifications/domain/repositories/notification
 
 /// In-memory [NotificationsRepository] for unit and widget tests.
 class FakeNotificationsRepository implements NotificationsRepository {
-  FakeNotificationsRepository({this.token = 'fake-fcm-token', this.launchPayload});
+  FakeNotificationsRepository({
+    this.token = 'fake-fcm-token',
+    this.launchPayload,
+  });
 
   final String? token;
   NotificationPayload? launchPayload;
@@ -15,6 +18,9 @@ class FakeNotificationsRepository implements NotificationsRepository {
       StreamController<String>.broadcast();
   void Function(NotificationPayload payload)? _onTap;
   bool initialized = false;
+
+  /// Every value passed to [setPushEnabled], in order.
+  final List<bool> pushEnabledCalls = [];
 
   @override
   Future<void> initialize({
@@ -29,6 +35,10 @@ class FakeNotificationsRepository implements NotificationsRepository {
 
   /// Simulates FCM rotating the registration token.
   void emitTokenRefresh(String newToken) => _tokenRefresh.add(newToken);
+
+  @override
+  Future<void> setPushEnabled(bool enabled) async =>
+      pushEnabledCalls.add(enabled);
 
   @override
   Future<String?> getToken() async => token;

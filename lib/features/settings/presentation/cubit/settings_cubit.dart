@@ -42,6 +42,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     required GetNotificationsEnabled getNotifications,
     required SetNotificationsEnabled setNotifications,
     required DeleteAccount deleteAccount,
+    this.onNotificationsChanged,
   }) : _getNotifications = getNotifications,
        _setNotifications = setNotifications,
        _deleteAccount = deleteAccount,
@@ -50,6 +51,7 @@ class SettingsCubit extends Cubit<SettingsState> {
   final GetNotificationsEnabled _getNotifications;
   final SetNotificationsEnabled _setNotifications;
   final DeleteAccount _deleteAccount;
+  final Future<void> Function(bool enabled)? onNotificationsChanged;
 
   Future<void> load() async {
     final enabled = (await _getNotifications()).when(
@@ -65,9 +67,11 @@ class SettingsCubit extends Cubit<SettingsState> {
       enabled,
     )).when(success: (_) => true, failure: (_) => false);
     // The switch must show what is really saved.
-    if (!saved && !isClosed) {
-      emit(state.copyWith(notificationsEnabled: !enabled));
+    if (!saved) {
+      if (!isClosed) emit(state.copyWith(notificationsEnabled: !enabled));
+      return;
     }
+    await onNotificationsChanged?.call(enabled);
   }
 
   Future<void> deleteAccount() async {

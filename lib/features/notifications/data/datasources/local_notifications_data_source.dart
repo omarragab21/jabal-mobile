@@ -41,7 +41,7 @@ class FlutterLocalNotificationsDataSource
   Future<void> initialize({
     required void Function(String? payload) onSelectNotification,
   }) async {
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidInit = AndroidInitializationSettings('ic_stat_notification');
     const darwinInit = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,

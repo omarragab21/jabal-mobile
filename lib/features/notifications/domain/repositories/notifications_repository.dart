@@ -12,6 +12,9 @@ abstract class NotificationsRepository {
   /// Returns the current FCM registration token, or null if unavailable.
   Future<String?> getToken();
 
+  /// Starts or stops receiving pushes from the server (the Settings switch).
+  Future<void> setPushEnabled(bool enabled);
+
   /// Emits whenever the device's FCM registration token is rotated.
   Stream<String> get onTokenRefresh;
 

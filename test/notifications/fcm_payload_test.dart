@@ -20,12 +20,25 @@ class _FakeFcm implements FirebaseMessagingDataSource {
   final opened = StreamController<RemoteMessage>.broadcast();
   final registered = StreamController<String>.broadcast();
   RemoteMessage? initial;
+  final pushCalls = <bool>[];
+  String? token;
+  var tokenReads = 0;
+  Object? pushError;
 
   @override
   Future<void> initialize() async {}
 
   @override
-  Future<String?> getToken() async => null;
+  Future<void> setPushEnabled(bool enabled) async {
+    if (pushError != null) throw pushError!;
+    pushCalls.add(enabled);
+  }
+
+  @override
+  Future<String?> getToken() async {
+    tokenReads++;
+    return token;
+  }
 
   @override
   Stream<String> get onTokenRefresh => registered.stream;
@@ -88,26 +101,37 @@ Future<
     _FakeFcm fcm,
     _FakeLocal local,
     List<String> opened,
+    SharedPrefsStorage storage,
   })
 >
 _start({
   Map<String, Object> prefs = const {},
   RemoteMessage? launchMessage,
+  String? token,
+  String Function()? language,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final storage = await SharedPrefsStorage.create();
-  final fcm = _FakeFcm()..initial = launchMessage;
+  final fcm = _FakeFcm()
+    ..initial = launchMessage
+    ..token = token;
   final local = _FakeLocal();
   final opened = <String>[];
   final module = NotificationsModule(
     storage,
-    languageCode: () => 'ar',
+    languageCode: language ?? () => 'ar',
     onOpenOrderDetails: opened.add,
     messaging: fcm,
     local: local,
   );
   await module.initialize();
-  return (module: module, fcm: fcm, local: local, opened: opened);
+  return (
+    module: module,
+    fcm: fcm,
+    local: local,
+    opened: opened,
+    storage: storage,
+  );
 }
 
 Future<void> _flush() => Future<void>.delayed(Duration.zero);
@@ -270,6 +294,150 @@ void main() {
       t.module.markNavigationReady();
 
       expect(t.opened, ['19']);
+    });
+  });
+
+  group('Settings switch: notifications OFF', () {
+    const off = {StorageKeys.notificationsEnabled: false};
+
+    test('a foreground push is not shown while the switch is off', () async {
+      final t = await _start(prefs: off);
+
+      t.fcm.foreground.add(_fcm(_statusChanged));
+      t.fcm.foreground.add(
+        _fcm({
+          'data': {'title': 'T', 'body': 'B'},
+        }, id: 'm2'),
+      );
+      await _flush();
+
+      expect(t.local.shown, isEmpty);
+    });
+
+    test('flipping the switch takes effect at once, both ways', () async {
+      final t = await _start();
+
+      await t.storage.setBool(StorageKeys.notificationsEnabled, false);
+      t.fcm.foreground.add(_fcm(_statusChanged, id: 'a'));
+      await _flush();
+      expect(t.local.shown, isEmpty);
+
+      await t.storage.setBool(StorageKeys.notificationsEnabled, true);
+      t.fcm.foreground.add(_fcm(_statusChanged, id: 'b'));
+      await _flush();
+      expect(t.local.shown, hasLength(1));
+
+      await t.storage.setBool(StorageKeys.notificationsEnabled, false);
+      t.fcm.foreground.add(_fcm(_statusChanged, id: 'c'));
+      await _flush();
+      expect(t.local.shown, hasLength(1));
+    });
+
+    test('the "order received" alert after checkout is not shown', () async {
+      final t = await _start(prefs: off);
+
+      await t.module.notifyOrderReceived(orderId: '7', orderNumber: 'ORD-7');
+
+      expect(t.local.shown, isEmpty);
+    });
+
+    test('the app does not register with FCM at start-up', () async {
+      final t = await _start(prefs: off, token: 'fid-1');
+
+      expect(t.fcm.tokenReads, 0);
+      expect(t.fcm.pushCalls, [false]);
+      expect(t.module.cachedToken, isNull);
+    });
+
+    test(
+      'with the switch on, start-up registers and keeps the token',
+      () async {
+        final t = await _start(token: 'fid-1');
+
+        expect(t.fcm.tokenReads, 1);
+        expect(t.fcm.pushCalls, isEmpty);
+        expect(t.module.cachedToken, 'fid-1');
+      },
+    );
+
+    test('turning it off unregisters the device from FCM', () async {
+      final t = await _start(token: 'fid-1');
+
+      await t.module.setEnabled(false);
+
+      expect(t.fcm.pushCalls, [false]);
+    });
+
+    test(
+      'turning it back on registers again and stores the new token',
+      () async {
+        final t = await _start(prefs: off);
+        t.fcm.token = 'fid-2';
+
+        await t.module.setEnabled(true);
+
+        expect(t.fcm.pushCalls, [false, true]);
+        expect(t.module.cachedToken, 'fid-2');
+      },
+    );
+
+    test('a failing FCM call never throws into the Settings screen', () async {
+      final t = await _start();
+      t.fcm.pushError = StateError('no network');
+
+      await t.module.setEnabled(false);
+      await t.module.setEnabled(true);
+    });
+
+    test('status-change alerts from polling stay off by default', () async {
+      // The server pushes these; the app raising its own would show two.
+      final t = await _start();
+
+      await t.module.syncOrderStatuses(const []);
+
+      expect(t.local.shown, isEmpty);
+    });
+
+    test(
+      'tapping a notification that is already in the tray still opens the order',
+      () async {
+        final t = await _start(prefs: off);
+        t.module.markNavigationReady();
+
+        t.fcm.opened.add(_fcm(_statusChanged));
+        await _flush();
+
+        expect(t.opened, ['19']);
+      },
+    );
+  });
+
+  group('Language of the notifications', () {
+    test(
+      'the local alert follows the language chosen at that moment',
+      () async {
+        var lang = 'ar';
+        final t = await _start(language: () => lang);
+
+        await t.module.notifyOrderReceived(orderId: '1', orderNumber: 'ORD-1');
+        lang = 'en';
+        await t.module.notifyOrderReceived(orderId: '2', orderNumber: 'ORD-2');
+
+        final arabic = RegExp(r'[؀-ۿ]');
+        expect(t.local.shown[0].title, matches(arabic));
+        expect(t.local.shown[0].body, matches(arabic));
+        expect(t.local.shown[1].title, 'Order Received');
+        expect(t.local.shown[1].body, isNot(matches(arabic)));
+      },
+    );
+
+    test('a pushed text is shown exactly as the backend wrote it', () async {
+      final t = await _start(language: () => 'en');
+
+      t.fcm.foreground.add(_fcm(_statusChanged));
+      await _flush();
+
+      expect(t.local.shown.single.title, 'تحديث حالة الطلب');
     });
   });
 }

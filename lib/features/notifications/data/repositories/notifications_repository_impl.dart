@@ -95,6 +95,17 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   }
 
   @override
+  Future<void> setPushEnabled(bool enabled) async {
+    try {
+      await _messaging.setPushEnabled(enabled);
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('FCM ${enabled ? 'register' : 'unregister'} failed: $error');
+      }
+    }
+  }
+
+  @override
   Stream<String> get onTokenRefresh => _messaging.onTokenRefresh;
 
   @override
