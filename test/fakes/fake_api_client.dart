@@ -1,7 +1,13 @@
 import 'package:dr_jabel/core/network/api_client.dart';
 
 /// One call the code made.
-typedef ApiCall = ({String method, String path, Object? data, Map? query});
+typedef ApiCall = ({
+  String method,
+  String path,
+  Object? data,
+  Map? query,
+  Map? headers,
+});
 
 /// Answers with what [respond] returns (throw there to fail the call) and
 /// remembers every call.
@@ -16,8 +22,15 @@ class FakeApiClient implements ApiClient {
     String path, {
     Object? data,
     Map? query,
+    Map? headers,
   }) async {
-    final call = (method: method, path: path, data: data, query: query);
+    final call = (
+      method: method,
+      path: path,
+      data: data,
+      query: query,
+      headers: headers,
+    );
     calls.add(call);
     return respond(call);
   }
@@ -27,7 +40,7 @@ class FakeApiClient implements ApiClient {
     String path, {
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
-  }) => _call('GET', path, query: queryParameters);
+  }) => _call('GET', path, query: queryParameters, headers: headers);
 
   @override
   Future<dynamic> post(
@@ -35,7 +48,8 @@ class FakeApiClient implements ApiClient {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
-  }) => _call('POST', path, data: data, query: queryParameters);
+  }) =>
+      _call('POST', path, data: data, query: queryParameters, headers: headers);
 
   @override
   Future<dynamic> put(
@@ -43,7 +57,8 @@ class FakeApiClient implements ApiClient {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
-  }) => _call('PUT', path, data: data, query: queryParameters);
+  }) =>
+      _call('PUT', path, data: data, query: queryParameters, headers: headers);
 
   @override
   Future<dynamic> patch(
@@ -51,7 +66,13 @@ class FakeApiClient implements ApiClient {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
-  }) => _call('PATCH', path, data: data, query: queryParameters);
+  }) => _call(
+    'PATCH',
+    path,
+    data: data,
+    query: queryParameters,
+    headers: headers,
+  );
 
   @override
   Future<dynamic> delete(
@@ -59,5 +80,11 @@ class FakeApiClient implements ApiClient {
     Object? data,
     Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
-  }) => _call('DELETE', path, data: data, query: queryParameters);
+  }) => _call(
+    'DELETE',
+    path,
+    data: data,
+    query: queryParameters,
+    headers: headers,
+  );
 }

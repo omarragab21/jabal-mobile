@@ -11,6 +11,7 @@ import 'package:dr_jabel/features/home/presentation/widgets/banner_carousel.dart
 import 'package:dr_jabel/features/home/presentation/widgets/category_grid.dart';
 import 'package:dr_jabel/features/home/presentation/widgets/home_search_field.dart';
 import 'package:dr_jabel/features/search/presentation/pages/search_page.dart';
+import 'package:dr_jabel/features/home/presentation/pages/news_pages.dart';
 import 'package:dr_jabel/features/home/presentation/widgets/news_ticker.dart';
 import 'package:dr_jabel/features/home/presentation/widgets/product_card.dart';
 import 'package:dr_jabel/features/home/presentation/widgets/product_section.dart';
@@ -78,8 +79,12 @@ void main() {
       lessThan(tester.getCenter(field).dx + 20),
     );
 
-    // the news bar is hidden for now
-    expect(find.byType(NewsTicker), findsNothing);
+    // the news bar shows the published posts (not the draft)
+    expect(find.byType(NewsTicker), findsOneWidget);
+    expect(tester.widget<NewsTicker>(find.byType(NewsTicker)).items, [
+      'دليلك الكامل لفيتامين د',
+      'كيف تعتني ببشرتك في الشتاء',
+    ]);
 
     expect(find.byType(BannerCarousel), findsOneWidget);
 
@@ -347,6 +352,34 @@ void main() {
     },
   );
 
+  testWidgets('news bar opens the news list and a post, in both languages', (
+    tester,
+  ) async {
+    await pumpApp(tester, _session);
+    await tester.tap(find.byKey(const ValueKey('home-news-bar')));
+    await tester.pumpAndSettle();
+    expect(find.text('الأخبار والفعاليات'), findsOneWidget);
+    expect(find.text('دليلك الكامل لفيتامين د'), findsOneWidget);
+    expect(find.text('2 ديسمبر 2026'), findsOneWidget);
+    expect(find.text('مسودة لا تظهر'), findsNothing);
+
+    // a post opens with its own text
+    await tester.tap(find.byKey(const ValueKey('news-post-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('دليلك الكامل لفيتامين د'), findsOneWidget);
+  });
+
+  test('article body: headings, paragraphs and list items, no tags', () {
+    final parts = NewsArticlePage.blocks(
+      '<h2>Why?</h2><p>Calcium &amp; <b>bones</b>.</p><ul><li>Sun</li></ul><p> </p>',
+    );
+    expect(parts, [
+      (true, 'Why?'),
+      (false, 'Calcium & bones.'),
+      (false, '• Sun'),
+    ]);
+  });
+
   testWidgets('load error shows a retry that recovers', (tester) async {
     final remote = _FlakyRemote();
     await pumpApp(tester, _session, homeRemote: remote);
@@ -436,5 +469,17 @@ void main() {
       await tester.pumpWidget(host(const NewsTicker(items: [])));
       expect(tester.getSize(find.byType(NewsTicker)).height, 0);
     });
+  });
+
+  testWidgets('news in English: bar, list and date', (tester) async {
+    await pumpApp(tester, _english);
+    expect(
+      tester.widget<NewsTicker>(find.byType(NewsTicker)).items.first,
+      'Your Complete Guide to Vitamin D',
+    );
+    await tester.tap(find.byKey(const ValueKey('home-news-bar')));
+    await tester.pumpAndSettle();
+    expect(find.text('News & events'), findsOneWidget);
+    expect(find.text('2 December 2026'), findsOneWidget);
   });
 }

@@ -33,9 +33,7 @@ class NotificationPayload extends Equatable {
         return fromDataMap(decoded);
       }
       if (decoded is Map) {
-        return fromDataMap(
-          decoded.map((k, v) => MapEntry(k.toString(), v)),
-        );
+        return fromDataMap(decoded.map((k, v) => MapEntry(k.toString(), v)));
       }
     } catch (_) {
       // Fall back to treating a bare numeric/string payload as an order id.

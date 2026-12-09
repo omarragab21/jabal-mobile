@@ -188,7 +188,9 @@
     "empty_category": "No products in this category",
     "ask_pharmacist_message": "Hello, I would like to ask a pharmacist",
     "ask_beautician_message": "Hello, I would like to ask a beauty specialist",
-    "whatsapp_failed": "Could not open WhatsApp. Make sure it is installed and try again"
+    "whatsapp_failed": "Could not open WhatsApp. Make sure it is installed and try again",
+    "news_title": "News & events",
+    "news_minutes": "{} min read"
   },
   "address": {
     "deliver_to": "Deliver to",

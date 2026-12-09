@@ -1,8 +1,11 @@
 import '../../../../core/utils/json_reader.dart';
 import '../../domain/entities/news_item.dart';
 
-/// [NewsItem] parsed like the website's `normalizePost`
-/// (`GET /v1/mobile/blogs`, docs/blog-api.md).
+/// [NewsItem] parsed from `GET /v1/mobile/blog-posts`. The server answers in
+/// the language of the `Accept-Language` header, so a post carries one
+/// `title` / `excerpt` / `formatted_body` and the app files it under that
+/// language. The older website shape (`title_ar` / `title_en`, ...) still
+/// parses.
 class NewsItemModel extends NewsItem {
   const NewsItemModel({
     required super.id,
@@ -18,8 +21,18 @@ class NewsItemModel extends NewsItem {
     super.contentEn,
   });
 
-  factory NewsItemModel.fromJson(Map<String, dynamic> json) {
+  factory NewsItemModel.fromJson(
+    Map<String, dynamic> json, [
+    String languageCode = 'ar',
+  ]) {
     String text(String key) => JsonReader.string(json[key]);
+    final en = languageCode == 'en';
+    // One-language fields of the live API, filed under the asked language.
+    final title = text('title');
+    final excerpt = text('excerpt');
+    final body = json['formatted_body'] is String
+        ? json['formatted_body'] as String
+        : '';
     final day = text('published_at');
     return NewsItemModel(
       id: text('id'),
@@ -29,18 +42,37 @@ class NewsItemModel extends NewsItem {
           ? day.substring(0, 10)
           : '',
       coverImage: NewsItem.safeImageUrl(
-        JsonReader.string(json['cover_image'], text('cover_image_url')),
+        JsonReader.string(
+          json['cover_image'],
+          text('cover_image_url').isNotEmpty
+              ? text('cover_image_url')
+              : text('featured_image_url'),
+        ),
       ),
-      titleAr: text('title_ar'),
-      titleEn: text('title_en'),
-      excerptAr: text('excerpt_ar'),
-      excerptEn: text('excerpt_en'),
+      titleAr: en
+          ? text('title_ar')
+          : text('title_ar').isEmpty
+          ? title
+          : text('title_ar'),
+      titleEn: en && text('title_en').isEmpty ? title : text('title_en'),
+      excerptAr: en
+          ? text('excerpt_ar')
+          : text('excerpt_ar').isEmpty
+          ? excerpt
+          : text('excerpt_ar'),
+      excerptEn: en && text('excerpt_en').isEmpty
+          ? excerpt
+          : text('excerpt_en'),
       // The body keeps its whitespace; only its presence matters here.
       contentAr: json['content_ar'] is String
           ? json['content_ar'] as String
-          : '',
+          : en
+          ? ''
+          : body,
       contentEn: json['content_en'] is String
           ? json['content_en'] as String
+          : en
+          ? body
           : '',
     );
   }
@@ -48,12 +80,16 @@ class NewsItemModel extends NewsItem {
   /// `publishedPosts`: the published posts of [posts] that have an id and a
   /// slug and are not dated after [today] (`YYYY-MM-DD`), newest first.
   /// Drafts and posts dated in the future are left out.
-  static List<NewsItemModel> publishedList(Object? posts, {String? today}) {
+  static List<NewsItemModel> publishedList(
+    Object? posts, {
+    String? today,
+    String languageCode = 'ar',
+  }) {
     final limit = today ?? _today();
     final list =
         [
               for (final json in JsonReader.mapList(posts))
-                NewsItemModel.fromJson(json),
+                NewsItemModel.fromJson(json, languageCode),
             ]
             .where(
               (post) =>

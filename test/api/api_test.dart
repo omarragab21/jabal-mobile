@@ -97,6 +97,32 @@ void main() {
       expect(adapter.headers['Accept-Language'], 'ar');
     });
 
+    test(
+      'the language header follows the app language at every request',
+      () async {
+        var language = 'ar';
+        final adapter = _Adapter(200, {});
+        final client = DioApiClient(
+          config: const NetworkConfig(enableLogging: false),
+          tokenProvider: _Token(),
+          languageCode: () => language,
+          onSessionExpired: () async {},
+          dio: Dio()..httpClientAdapter = adapter,
+        );
+        await client.get('/v1/mobile/blog-posts');
+        expect(adapter.headers['Accept-Language'], 'ar');
+        language = 'en';
+        await client.get('/v1/mobile/blog-posts');
+        expect(adapter.headers['Accept-Language'], 'en');
+        // a request that names a language keeps it
+        await client.get(
+          '/v1/mobile/blog-posts',
+          headers: {'Accept-Language': 'ar'},
+        );
+        expect(adapter.headers['Accept-Language'], 'ar');
+      },
+    );
+
     test('401 ends the session, except while logging out', () async {
       final (client, _, expired) = make(401, {'message': 'Unauthenticated.'});
       await expectLater(

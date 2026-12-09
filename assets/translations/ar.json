@@ -188,7 +188,9 @@
     "empty_category": "لا توجد منتجات في هذه الفئة",
     "ask_pharmacist_message": "مرحباً، أريد استشارة صيدلي",
     "ask_beautician_message": "مرحباً، أريد استشارة أخصائي تجميل",
-    "whatsapp_failed": "تعذّر فتح واتساب. تأكد من تثبيته وحاول مرة أخرى"
+    "whatsapp_failed": "تعذّر فتح واتساب. تأكد من تثبيته وحاول مرة أخرى",
+    "news_title": "الأخبار والفعاليات",
+    "news_minutes": "قراءة {} د"
   },
   "address": {
     "deliver_to": "التوصيل إلى",

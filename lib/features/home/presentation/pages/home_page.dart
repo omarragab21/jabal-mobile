@@ -9,6 +9,8 @@ import '../../domain/entities/product.dart';
 import '../../domain/entities/product_category.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
+import 'news_pages.dart';
+import '../widgets/news_ticker.dart';
 import '../widgets/ask_cards.dart';
 import '../widgets/banner_carousel.dart';
 import '../widgets/category_grid.dart';
@@ -200,8 +202,25 @@ class _HomePageState extends State<HomePage> {
         padding: EdgeInsets.only(bottom: 24.h),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          // The news bar (NewsTicker, fed by `data.news`) is hidden until
-          // the backend has /v1/mobile/blogs for the app.
+          // The news bar: the blog posts (`/v1/mobile/blog-posts`) run by; a
+          // tap opens the full list.
+          if (data.news.isNotEmpty)
+            GestureDetector(
+              key: const ValueKey('home-news-bar'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => NewsListPage(items: data.news),
+                ),
+              ),
+              child: NewsTicker(
+                animate: widget.animations,
+                items: [
+                  for (final post in data.news)
+                    post.localize(_languageCode ?? 'ar').title,
+                ],
+              ),
+            ),
           if (data.banners.isNotEmpty) ...[
             SizedBox(height: 16.h),
             BannerCarousel(banners: data.banners, autoPlay: widget.animations),

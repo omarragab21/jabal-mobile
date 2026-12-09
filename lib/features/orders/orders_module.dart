@@ -77,14 +77,12 @@ class OrdersModule {
       getOrder: GetOrderDetails(_repository),
     )..load(),
     child: Builder(
-      builder: (detailsContext) => OrderDetailsPage(
-        onHelp: () => _openSupport?.call(detailsContext),
-      ),
+      builder: (detailsContext) =>
+          OrderDetailsPage(onHelp: () => _openSupport?.call(detailsContext)),
     ),
   );
 
-  Future<void> _openDetails(BuildContext context, Order order) =>
-      Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => detailsPage(order.id)),
-      );
+  Future<void> _openDetails(BuildContext context, Order order) => Navigator.of(
+    context,
+  ).push<void>(MaterialPageRoute(builder: (_) => detailsPage(order.id)));
 }

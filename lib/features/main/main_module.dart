@@ -114,7 +114,8 @@ class MainModule {
                     cartQuantity: item.quantity,
                   ),
                 ),
-                onCheckout: (ctx) => checkout.open(ctx, onBackHome: openHomeTab),
+                onCheckout: (ctx) =>
+                    checkout.open(ctx, onBackHome: openHomeTab),
               ),
               orders.page(
                 onDiscoverProducts: () =>

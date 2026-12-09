@@ -180,8 +180,40 @@ void main() {
     });
   });
 
+  group('language header on the home endpoints', () {
+    for (final code in ['ar', 'en']) {
+      test('banners, categories, products and news send "$code"', () async {
+        final client = FakeApiClient(
+          (_) => {
+            'data': [],
+            'meta': {'last_page': 1},
+          },
+        );
+        final remote = ApiHomeRemoteDataSource(client);
+        await remote.fetchBanners(code);
+        await remote.fetchCategories(code);
+        await remote.fetchProducts(code);
+        await remote.fetchNews(code);
+        expect(client.calls, hasLength(4));
+        for (final call in client.calls) {
+          expect(call.headers?['Accept-Language'], code, reason: call.path);
+        }
+      });
+    }
+
+    test('the support contact leaves the language to the client', () async {
+      final client = FakeApiClient(
+        (_) => {
+          'data': {'whatsapp': 'https://wa.me/966500000000'},
+        },
+      );
+      await ApiHomeRemoteDataSource(client).fetchSupportContact();
+      expect(client.calls.single.headers, isNull);
+    });
+  });
+
   group('news from the API', () {
-    test('asks /v1/mobile/blogs, not the settings', () async {
+    test('asks /v1/mobile/blog-posts, not the settings', () async {
       final client = FakeApiClient(
         (_) => {
           'data': [
@@ -190,11 +222,40 @@ void main() {
         },
       );
       final news = await ApiHomeRemoteDataSource(client).fetchNews('ar');
-      expect(client.calls.single.path, '/v1/mobile/blogs');
+      expect(client.calls.single.path, '/v1/mobile/blog-posts');
       expect(news.single.localize('ar').title, 'خبر');
     });
 
-    test('404 (the backend has no blogs yet): no news, no error', () async {
+    test('reads the live one-language shape in each language', () async {
+      Map<String, dynamic> live(String title) => {
+        'id': 1,
+        'slug': 'vitamin-d',
+        'title': title,
+        'excerpt': 'ex $title',
+        'formatted_body': '<p>body $title</p>',
+        'featured_image_url': 'https://x.test/vitamin-d.png',
+        'published_at': '2026-11-27T02:03:36+00:00',
+        'is_featured': true,
+      };
+      for (final (code, title) in [('ar', 'فيتامين د'), ('en', 'Vitamin D')]) {
+        final client = FakeApiClient(
+          (_) => {
+            'data': [live(title)],
+          },
+        );
+        final news = await ApiHomeRemoteDataSource(client).fetchNews(code);
+        final shown = news.single.localize(code);
+        expect(client.calls.single.headers?['Accept-Language'], code);
+        expect(shown.title, title);
+        expect(shown.excerpt, 'ex $title');
+        expect(shown.content, '<p>body $title</p>');
+        expect(shown.fallback, isFalse);
+        expect(news.single.coverImage, 'https://x.test/vitamin-d.png');
+        expect(news.single.publishedAt, '2026-11-27');
+      }
+    });
+
+    test('404: no news, no error', () async {
       final client = FakeApiClient((_) => throw const NotFoundException());
       expect(await ApiHomeRemoteDataSource(client).fetchNews('ar'), isEmpty);
     });

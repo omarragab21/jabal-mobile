@@ -19,19 +19,20 @@ class ApiHomeRemoteDataSource implements HomeRemoteDataSource {
 
   Future<Map<String, dynamic>> _get(
     String path,
-    String languageCode, [
+    String? languageCode, [
     Map<String, dynamic>? query,
   ]) async => JsonReader.map(
     await _client.get(
       path,
       queryParameters: query,
-      headers: {'Accept-Language': languageCode},
+      // No language named: the client adds the app's current one.
+      headers: languageCode == null ? null : {'Accept-Language': languageCode},
     ),
   );
 
   @override
   Future<SupportContact> fetchSupportContact() async {
-    final json = await _get('/v1/mobile/settings', 'ar');
+    final json = await _get('/v1/mobile/settings', null);
     final contact = SupportContactModel.tryFromSettings(
       JsonReader.map(json['data']),
     );
@@ -39,16 +40,20 @@ class ApiHomeRemoteDataSource implements HomeRemoteDataSource {
     return contact;
   }
 
-  /// The news come from the blog: `GET /v1/mobile/blogs`. The backend does
-  /// not have it yet (404), and until it does there is simply no news.
+  /// The news come from the blog: `GET /v1/mobile/blog-posts`, answered in
+  /// the language of the header. News never stop the home page: a 404 is
+  /// simply no news.
   @override
   Future<List<NewsItemModel>> fetchNews(String languageCode) async {
     try {
-      final json = await _get('/v1/mobile/blogs', languageCode, {
+      final json = await _get('/v1/mobile/blog-posts', languageCode, {
         'page': 1,
         'per_page': 12,
       });
-      return NewsItemModel.publishedList(json['data']);
+      return NewsItemModel.publishedList(
+        json['data'],
+        languageCode: languageCode,
+      );
     } on NotFoundException {
       return const [];
     }
