@@ -44,13 +44,17 @@ class OrdersState extends Equatable {
 
 /// View model of "my orders": both lists and the selected tab.
 class OrdersCubit extends Cubit<OrdersState> {
-  OrdersCubit({required GetOrders getOrders, Stream<void>? changes})
-    : _getOrders = getOrders,
-      super(const OrdersState()) {
+  OrdersCubit({
+    required GetOrders getOrders,
+    Stream<void>? changes,
+    this.onOrdersLoaded,
+  }) : _getOrders = getOrders,
+       super(const OrdersState()) {
     _changes = changes?.listen((_) => load(silent: true));
   }
 
   final GetOrders _getOrders;
+  final void Function(List<Order> orders)? onOrdersLoaded;
   StreamSubscription<void>? _changes;
 
   /// A newer request makes an older, slower one irrelevant.
@@ -63,19 +67,22 @@ class OrdersCubit extends Cubit<OrdersState> {
     final result = await _getOrders();
     if (isClosed || request != _request) return;
     result.when(
-      success: (orders) => emit(
-        state.copyWith(
-          status: OrdersStatus.ready,
-          current: [
-            for (final order in orders)
-              if (order.status.isCurrent) order,
-          ],
-          previous: [
-            for (final order in orders)
-              if (!order.status.isCurrent) order,
-          ],
-        ),
-      ),
+      success: (orders) {
+        onOrdersLoaded?.call(orders);
+        emit(
+          state.copyWith(
+            status: OrdersStatus.ready,
+            current: [
+              for (final order in orders)
+                if (order.status.isCurrent) order,
+            ],
+            previous: [
+              for (final order in orders)
+                if (!order.status.isCurrent) order,
+            ],
+          ),
+        );
+      },
       failure: (_) {
         // A quiet refresh that fails keeps the list that is shown.
         if (!silent || state.status != OrdersStatus.ready) {

@@ -122,6 +122,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
     required PlaceOrder placeOrder,
     required ClearCart clearCart,
     required Address? Function(String id) findAddress,
+    this.onOrderCreated,
     DeliveryLocation? address,
   }) : _getCurrentCart = getCurrentCart,
        _getOptions = getOptions,
@@ -137,6 +138,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
   final PlaceOrder _placeOrder;
   final ClearCart _clearCart;
   final Address? Function(String id) _findAddress;
+  final void Function(PlacedOrder order)? onOrderCreated;
 
   Future<void> load(String languageCode) async {
     emit(state.copyWith(status: CheckoutStatus.loading));
@@ -247,6 +249,7 @@ class CheckoutCubit extends Cubit<CheckoutState> {
       success: (placed) async {
         // The order exists even if the page is gone: the cart must empty.
         await _clearCart();
+        onOrderCreated?.call(placed);
         if (isClosed) return;
         emit(state.copyWith(phase: OrderPhase.placed, placedOrder: placed));
       },

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,7 +37,11 @@ import 'features/categories/categories_module.dart';
 import 'features/home/data/datasources/home_remote_data_source.dart';
 import 'features/home/home_module.dart';
 import 'features/main/main_module.dart';
+import 'features/notifications/data/datasources/firebase_messaging_data_source.dart';
+import 'features/notifications/domain/repositories/notifications_repository.dart';
+import 'features/notifications/notifications_module.dart';
 import 'features/orders/orders_module.dart';
+import 'features/orders/presentation/order_details_args.dart';
 import 'features/search/search_module.dart';
 import 'features/product_details/product_details_module.dart';
 import 'features/onboarding/onboarding_module.dart';
@@ -67,15 +72,18 @@ import 'firebase_options.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   AppImageCacheManager.configureMemoryCache();
   await EasyLocalization.ensureInitialized();
   final storage = await SharedPrefsStorage.create();
   final localeService = LocaleService(storage);
+  final router = buildAppRouter(storage);
+  unawaited(router.notifications.initialize());
   runApp(
     AppLocalization.wrap(
       startLocale: localeService.load(),
       child: MyApp(
-        router: buildAppRouter(storage),
+        router: router,
         localeService: localeService,
       ),
     ),
@@ -137,6 +145,7 @@ AppRouter buildAppRouter(
   PlacesRemoteDataSource? placesRemote,
   DeviceLocationDataSource? deviceLocation,
   MapCanvasBuilder? mapBuilder,
+  NotificationsRepository? notificationsRepository,
   bool animations = true,
 }) {
   late final AuthModule auth;
@@ -210,11 +219,23 @@ AppRouter buildAppRouter(
     remote: storeInfoRemote ?? ApiStoreInfoRemoteDataSource(client),
     linkOpener: linkOpener,
   );
+  final notifications = NotificationsModule(
+    storage,
+    languageCode: languageCode,
+    onOpenOrderDetails: (orderId) {
+      router.navigatorKey.currentState?.pushNamed(
+        AppRoutes.orderDetails,
+        arguments: OrderDetailsArgs(orderId: orderId),
+      );
+    },
+    repository: notificationsRepository,
+  );
   final orders = OrdersModule(
     remote:
         ordersRemote ??
         ApiOrdersRemoteDataSource(client, languageCode: languageCode),
     openSupport: support.openSupport,
+    onOrdersLoaded: (list) => unawaited(notifications.syncOrderStatuses(list)),
     activeOrdersRefresh: animations ? const Duration(minutes: 1) : null,
   );
   final legal = LegalModule(
@@ -227,6 +248,15 @@ AppRouter buildAppRouter(
     legal: legal,
     remote: checkoutRemote ?? ApiCheckoutRemoteDataSource(client),
     onOrderPlaced: orders.refresh,
+    onOrderCreated: (placed) {
+      orders.refresh();
+      unawaited(
+        notifications.notifyOrderReceived(
+          orderId: placed.id,
+          orderNumber: placed.number,
+        ),
+      );
+    },
   );
   final productDetails = ProductDetailsModule(
     addToCart: cart.addToCart,
@@ -241,6 +271,7 @@ AppRouter buildAppRouter(
     productDetails: productDetails,
     onboarding: OnboardingModule(storage),
     auth: auth,
+    notifications: notifications,
     main: MainModule(
       home: home,
       categories: CategoriesModule(repository: home.repository),
@@ -249,6 +280,7 @@ AppRouter buildAppRouter(
       address: address,
       checkout: checkout,
       search: search,
+      onMainReady: notifications.markNavigationReady,
       account: AccountModule(
         getCurrentSession: auth.getCurrentSession,
         logout: auth.logout,
@@ -273,6 +305,7 @@ AppRouter buildAppRouter(
   // What belongs to the customer follows the session.
   auth.sessionChanges.listen((signedIn) {
     address.sessionChanged(signedIn);
+    notifications.sessionChanged(signedIn);
     if (signedIn) {
       unawaited(home.favorites.load());
     } else {

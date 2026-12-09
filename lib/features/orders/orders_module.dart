@@ -19,12 +19,17 @@ class OrdersModule {
   OrdersModule({
     required OrdersRemoteDataSource remote,
     Future<void> Function(BuildContext context)? openSupport,
+    this.onOrdersLoaded,
     this.activeOrdersRefresh = const Duration(minutes: 1),
   }) : _repository = OrdersRepositoryImpl(remote),
        _openSupport = openSupport;
 
   /// How often the home delivery cards ask the server again; null never.
   final Duration? activeOrdersRefresh;
+
+  /// Invoked whenever orders are fetched from the server (e.g. for status
+  /// change notifications).
+  final void Function(List<Order> orders)? onOrdersLoaded;
 
   final OrdersRepository _repository;
   final Future<void> Function(BuildContext context)? _openSupport;
@@ -35,9 +40,11 @@ class OrdersModule {
 
   /// The "my orders" tab. [onDiscoverProducts] is the empty lists' button.
   Widget page({required VoidCallback onDiscoverProducts}) => BlocProvider(
-    create: (_) =>
-        OrdersCubit(getOrders: GetOrders(_repository), changes: _changes.stream)
-          ..load(),
+    create: (_) => OrdersCubit(
+      getOrders: GetOrders(_repository),
+      changes: _changes.stream,
+      onOrdersLoaded: onOrdersLoaded,
+    )..load(),
     child: Builder(
       builder: (pageContext) => OrdersPage(
         onOpenOrder: (order) => _openDetails(pageContext, order),
@@ -49,9 +56,11 @@ class OrdersModule {
   /// The delivery cards of the orders still on their way, for the home
   /// page under the banner. Empty when there are none.
   Widget activeOrders() => BlocProvider(
-    create: (_) =>
-        OrdersCubit(getOrders: GetOrders(_repository), changes: _changes.stream)
-          ..load(),
+    create: (_) => OrdersCubit(
+      getOrders: GetOrders(_repository),
+      changes: _changes.stream,
+      onOrdersLoaded: onOrdersLoaded,
+    )..load(),
     child: Builder(
       builder: (context) => HomeActiveOrders(
         refreshEvery: activeOrdersRefresh,
@@ -60,20 +69,22 @@ class OrdersModule {
     ),
   );
 
+  /// Builds the Order Details screen for [orderId] (used by named routing and
+  /// notification deep links).
+  Widget detailsPage(String orderId) => BlocProvider(
+    create: (_) => OrderDetailsCubit(
+      orderId: orderId,
+      getOrder: GetOrderDetails(_repository),
+    )..load(),
+    child: Builder(
+      builder: (detailsContext) => OrderDetailsPage(
+        onHelp: () => _openSupport?.call(detailsContext),
+      ),
+    ),
+  );
+
   Future<void> _openDetails(BuildContext context, Order order) =>
       Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => BlocProvider(
-            create: (_) => OrderDetailsCubit(
-              orderId: order.id,
-              getOrder: GetOrderDetails(_repository),
-            )..load(),
-            child: Builder(
-              builder: (detailsContext) => OrderDetailsPage(
-                onHelp: () => _openSupport?.call(detailsContext),
-              ),
-            ),
-          ),
-        ),
+        MaterialPageRoute(builder: (_) => detailsPage(order.id)),
       );
 }

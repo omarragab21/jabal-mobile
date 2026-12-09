@@ -7,4 +7,5 @@ abstract final class AppRoutes {
   static const String main = '/main';
   static const String category = '/category';
   static const String product = '/product';
+  static const String orderDetails = '/order-details';
 }

@@ -8,6 +8,8 @@ abstract final class StorageKeys {
   static const String paymentCards = 'payment_cards';
   static const String cart = 'cart_lines';
   static const String notificationsEnabled = 'notifications_enabled';
+  static const String orderStatusSnapshot = 'order_status_snapshot';
+  static const String fcmToken = 'fcm_token';
   static const String addresses = 'delivery_addresses';
   static const String deliverySelection = 'delivery_selection';
 }

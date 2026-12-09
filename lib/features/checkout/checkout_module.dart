@@ -7,6 +7,7 @@ import '../cart/cart_module.dart';
 import '../legal/legal_module.dart';
 import 'data/datasources/checkout_remote_data_source.dart';
 import 'data/repositories/checkout_repository_impl.dart';
+import 'domain/entities/checkout_entities.dart';
 import 'domain/repositories/checkout_repository.dart';
 import 'domain/usecases/checkout_use_cases.dart';
 import 'presentation/cubit/checkout_cubit.dart';
@@ -21,6 +22,7 @@ class CheckoutModule {
     required LegalModule legal,
     required CheckoutRemoteDataSource remote,
     this.onOrderPlaced,
+    this.onOrderCreated,
   }) : _cart = cart,
        _address = address,
        _legal = legal,
@@ -33,6 +35,9 @@ class CheckoutModule {
 
   /// Runs after an order is placed (the orders list is out of date).
   final VoidCallback? onOrderPlaced;
+
+  /// Runs immediately when the server accepts the new order.
+  final void Function(PlacedOrder order)? onOrderCreated;
 
   /// Opens checkout over the cart. [onBackHome] runs when the customer leaves
   /// the order confirmation.
@@ -56,6 +61,7 @@ class CheckoutModule {
               findAddress: (id) => _address.deliveryLocation.state.addresses
                   .where((a) => a.id == id)
                   .firstOrNull,
+              onOrderCreated: onOrderCreated,
               address: _address.deliveryLocation.state.selection,
             ),
           ),

@@ -4,7 +4,9 @@ import '../../features/auth/auth_module.dart';
 import '../../features/home/domain/entities/product.dart';
 import '../../features/home/presentation/pages/category_args.dart';
 import '../../features/main/main_module.dart';
+import '../../features/notifications/notifications_module.dart';
 import '../../features/onboarding/onboarding_module.dart';
+import '../../features/orders/presentation/order_details_args.dart';
 import '../../features/product_details/presentation/product_details_args.dart';
 import '../../features/product_details/product_details_module.dart';
 import 'app_routes.dart';
@@ -15,12 +17,14 @@ class AppRouter {
     required this.auth,
     required this.main,
     required this.productDetails,
+    required this.notifications,
   });
 
   final OnboardingModule onboarding;
   final AuthModule auth;
   final MainModule main;
   final ProductDetailsModule productDetails;
+  final NotificationsModule notifications;
 
   /// For what happens outside any page (the session ending, a failed
   /// favourite).
@@ -55,6 +59,9 @@ class AppRouter {
           AppRoutes.category,
           arguments: CategoryArgs(categoryId),
         ),
+      ),
+      AppRoutes.orderDetails => main.orders.detailsPage(
+        (settings.arguments as OrderDetailsArgs).orderId,
       ),
       _ => onboarding.splashPage(),
     };

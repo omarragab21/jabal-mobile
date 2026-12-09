@@ -8,6 +8,7 @@ import 'package:dr_jabel/core/localization/locale_service.dart';
 import 'package:dr_jabel/core/storage/shared_prefs_storage.dart';
 import 'package:dr_jabel/features/address/data/datasources/device_location_data_source.dart';
 import 'package:dr_jabel/features/home/data/datasources/home_remote_data_source.dart';
+import 'package:dr_jabel/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:dr_jabel/features/product_details/data/datasources/product_details_remote_data_source.dart';
 import 'package:dr_jabel/features/support/data/datasources/store_info_remote_data_source.dart';
 import 'package:dr_jabel/main.dart';
@@ -18,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fakes/fake_account.dart';
 import '../fakes/fake_checkout.dart';
+import '../fakes/fake_notifications.dart';
 import '../fakes/fake_orders.dart';
 import '../fakes/mock_cart_catalogue.dart';
 import '../fakes/mock_home_remote_data_source.dart';
@@ -66,6 +68,7 @@ Future<void> pumpApp(
   FakeCheckoutRemote? checkout,
   FakeOrdersRemote? orders,
   ProductDetailsRemoteDataSource? productRemote,
+  NotificationsRepository? notificationsRepository,
 }) async {
   final signedIn = account ?? FakeAccount();
   tester.view.physicalSize = size;
@@ -88,6 +91,8 @@ Future<void> pumpApp(
           wishlistRemote: wishlist ?? FakeWishlistRemote(),
           checkoutRemote: checkout ?? FakeCheckoutRemote(),
           ordersRemote: orders ?? FakeOrdersRemote(),
+          notificationsRepository:
+              notificationsRepository ?? FakeNotificationsRepository(),
           productRemote:
               productRemote ??
               const MockProductDetailsRemoteDataSource(latency: Duration.zero),

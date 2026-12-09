@@ -1,4 +1,5 @@
 import 'fakes/fake_account.dart';
+import 'fakes/fake_notifications.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,7 +45,11 @@ Future<void> _pump(
       startLocale: service.load(),
       assetLoader: const _FileLoader(),
       child: MyApp(
-        router: buildAppRouter(storage, authRemote: FakeAuthRemote()),
+        router: buildAppRouter(
+          storage,
+          authRemote: FakeAuthRemote(),
+          notificationsRepository: FakeNotificationsRepository(),
+        ),
         localeService: service,
       ),
     ),

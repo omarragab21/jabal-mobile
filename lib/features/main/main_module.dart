@@ -31,6 +31,7 @@ class MainModule {
     required this.address,
     required this.checkout,
     required this.search,
+    this.onMainReady,
   });
 
   final HomeModule home;
@@ -41,6 +42,7 @@ class MainModule {
   final AddressModule address;
   final CheckoutModule checkout;
   final SearchModule search;
+  final VoidCallback? onMainReady;
 
   final StreamController<MainTab> _tabRequests =
       StreamController<MainTab>.broadcast();
@@ -75,51 +77,79 @@ class MainModule {
         void openSearch() => search.open(context, onOpenProduct: openProduct);
         void openCategories() =>
             context.read<MainCubit>().select(MainTab.categories);
-        return MainShell(
-          pages: [
-            home.page(
-              deliveryHeaderBuilder: address.header,
-              onOpenCategories: openCategories,
-              onOpenCategory: (category) => Navigator.pushNamed(
-                context,
-                AppRoutes.category,
-                arguments: CategoryArgs(category.id),
-              ),
-              onOpenProduct: openProduct,
-              onOpenSearch: openSearch,
-              belowBanner: orders.activeOrders(),
-              onRefresh: orders.refresh,
-            ),
-            categories.page(
-              onBack: () => context.read<MainCubit>().select(MainTab.home),
-              onOpenSection: (section) => Navigator.pushNamed(
-                context,
-                AppRoutes.category,
-                arguments: CategoryArgs(section.id),
-              ),
-              onOpenSearch: openSearch,
-            ),
-            cart.page(
-              onDiscoverProducts: () =>
-                  context.read<MainCubit>().select(MainTab.home),
-              onEditItem: (ctx, item) => Navigator.pushNamed(
-                ctx,
-                AppRoutes.product,
-                arguments: ProductDetailsArgs(
-                  productId: item.product.id,
-                  cartQuantity: item.quantity,
+        return _MainReadyHook(
+          onReady: onMainReady,
+          child: MainShell(
+            pages: [
+              home.page(
+                deliveryHeaderBuilder: address.header,
+                onOpenCategories: openCategories,
+                onOpenCategory: (category) => Navigator.pushNamed(
+                  context,
+                  AppRoutes.category,
+                  arguments: CategoryArgs(category.id),
                 ),
+                onOpenProduct: openProduct,
+                onOpenSearch: openSearch,
+                belowBanner: orders.activeOrders(),
+                onRefresh: orders.refresh,
               ),
-              onCheckout: (ctx) => checkout.open(ctx, onBackHome: openHomeTab),
-            ),
-            orders.page(
-              onDiscoverProducts: () =>
-                  context.read<MainCubit>().select(MainTab.home),
-            ),
-            account.page(),
-          ],
+              categories.page(
+                onBack: () => context.read<MainCubit>().select(MainTab.home),
+                onOpenSection: (section) => Navigator.pushNamed(
+                  context,
+                  AppRoutes.category,
+                  arguments: CategoryArgs(section.id),
+                ),
+                onOpenSearch: openSearch,
+              ),
+              cart.page(
+                onDiscoverProducts: () =>
+                    context.read<MainCubit>().select(MainTab.home),
+                onEditItem: (ctx, item) => Navigator.pushNamed(
+                  ctx,
+                  AppRoutes.product,
+                  arguments: ProductDetailsArgs(
+                    productId: item.product.id,
+                    cartQuantity: item.quantity,
+                  ),
+                ),
+                onCheckout: (ctx) => checkout.open(ctx, onBackHome: openHomeTab),
+              ),
+              orders.page(
+                onDiscoverProducts: () =>
+                    context.read<MainCubit>().select(MainTab.home),
+              ),
+              account.page(),
+            ],
+          ),
         );
       },
     ),
   );
+}
+
+class _MainReadyHook extends StatefulWidget {
+  const _MainReadyHook({required this.onReady, required this.child});
+
+  final VoidCallback? onReady;
+  final Widget child;
+
+  @override
+  State<_MainReadyHook> createState() => _MainReadyHookState();
+}
+
+class _MainReadyHookState extends State<_MainReadyHook> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.onReady != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onReady?.call();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
