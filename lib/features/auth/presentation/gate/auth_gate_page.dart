@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/shimmer.dart';
 import 'auth_gate_cubit.dart';
 
 /// Invisible hop between onboarding/splash and the app: routes to home when a
@@ -30,11 +31,10 @@ class AuthGatePage extends StatelessWidget {
           Navigator.of(context).pushReplacementNamed(route);
         }
       },
+      // Signed-in people (almost everyone) land on Home next.
       child: const Scaffold(
         backgroundColor: AppColors.backgroundBody,
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
+        body: SafeArea(child: SkeletonHome()),
       ),
     );
   }

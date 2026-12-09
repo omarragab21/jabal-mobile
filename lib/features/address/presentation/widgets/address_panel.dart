@@ -7,6 +7,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../domain/entities/place_info.dart';
 import '../cubit/map_picker_state.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// Bottom panel of the map page: the address of the pin and the confirm
 /// button (grey until the place can be confirmed).
@@ -93,14 +94,7 @@ class AddressPanel extends StatelessWidget {
     if (status == PlaceStatus.loading) {
       return Align(
         alignment: AlignmentDirectional.centerStart,
-        child: SizedBox(
-          width: 20.r,
-          height: 20.r,
-          child: const CircularProgressIndicator(
-            strokeWidth: 2,
-            color: AppColors.primary,
-          ),
-        ),
+        child: const ShimmerLine(width: 180),
       );
     }
     if (place == null) {

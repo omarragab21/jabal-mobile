@@ -15,6 +15,7 @@ import '../widgets/order_recipient_section.dart';
 import '../widgets/order_status_banner.dart';
 import '../widgets/order_timeline_section.dart';
 import '../widgets/section_card.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// One order: its status, products, address, payment and journey.
 class OrderDetailsPage extends StatelessWidget {
@@ -33,8 +34,11 @@ class OrderDetailsPage extends StatelessWidget {
           backgroundColor: AppColors.backgroundBody,
           trailing: _HelpButton(onTap: onHelp),
           body: switch (state.status) {
-            OrderDetailsStatus.loading => const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+            OrderDetailsStatus.loading => const SkeletonList(
+              rows: 4,
+              thumbnail: 0,
+              lines: 4,
+              card: true,
             ),
             OrderDetailsStatus.failed => Center(
               child: TextButton(

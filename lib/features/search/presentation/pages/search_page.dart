@@ -13,6 +13,7 @@ import '../../../home/presentation/widgets/product_tile.dart';
 import '../cubit/search_cubit.dart';
 import '../widgets/search_no_results_view.dart';
 import '../widgets/search_suggestion_list.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// The search screen: the field on top (focused as it opens), then what the
 /// phase calls for: nothing, the suggestions, the products found, or the
@@ -106,9 +107,7 @@ class _SearchPageState extends State<SearchPage> {
           onSelected: _search,
         );
       case SearchPhase.searching:
-        return const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        );
+        return const SkeletonProductGrid(rows: 3, scrollable: true);
       case SearchPhase.failed:
         return _message(
           _t('error'),

@@ -13,6 +13,7 @@ import '../cubit/delivery_location_cubit.dart';
 import '../cubit/delivery_location_state.dart';
 import '../widgets/address_list_sheet.dart';
 import '../widgets/address_icon.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// "عناوين التوصيل": every saved address; tap one to edit it.
 class AddressesPage extends StatelessWidget {
@@ -27,9 +28,7 @@ class AddressesPage extends StatelessWidget {
       builder: (context, state) => AppSubPage(
         title: 'address.delivery_addresses'.tr(context: context),
         body: state.status == DeliveryLocationStatus.loading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
-              )
+            ? const SkeletonList(rows: 3, thumbnail: 0, lines: 3, card: true)
             : state.loadFailure != null && state.addresses.isEmpty
             ? Center(
                 child: TextButton(

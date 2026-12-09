@@ -21,6 +21,7 @@ import '../widgets/payment_methods_content.dart';
 import '../widgets/price_summary_content.dart';
 import '../widgets/promo_code_section.dart';
 import '../widgets/terms_footer.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// Checkout: where to deliver, the order's products, a discount code, how to
 /// pay and what it all adds up to, then "confirm order".
@@ -135,8 +136,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   )
                 : null,
             body: switch (state.status) {
-              CheckoutStatus.loading => const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
+              CheckoutStatus.loading => const SkeletonList(
+                rows: 4,
+                thumbnail: 0,
+                lines: 3,
+                card: true,
               ),
               CheckoutStatus.failed => Center(
                 child: Column(

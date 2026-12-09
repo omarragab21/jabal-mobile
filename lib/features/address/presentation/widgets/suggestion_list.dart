@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/place_suggestion.dart';
 import '../cubit/map_picker_state.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// Drop-down under the search field with the places that match the text.
 class SuggestionList extends StatelessWidget {
@@ -29,16 +30,7 @@ class SuggestionList extends StatelessWidget {
     if (status == SuggestionsStatus.searching) {
       content = Padding(
         padding: EdgeInsets.all(16.r),
-        child: Center(
-          child: SizedBox(
-            width: 20.r,
-            height: 20.r,
-            child: const CircularProgressIndicator(
-              strokeWidth: 2,
-              color: AppColors.primary,
-            ),
-          ),
-        ),
+        child: const Shimmer(child: ShimmerLines(lines: 3, lineHeight: 14)),
       );
     } else if (status == SuggestionsStatus.failed || suggestions.isEmpty) {
       content = Padding(

@@ -14,6 +14,7 @@ import '../cubit/category_state.dart';
 import '../widgets/category_chips.dart';
 import '../widgets/product_grid.dart';
 import '../widgets/product_tile.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// A section page: header with the cart, the sub-section chips (when the
 /// section has any) and the product grid. A chip filters the grid in place.
@@ -130,9 +131,7 @@ class _CategoryPageState extends State<CategoryPage> {
 
   Widget _body(CategoryState state, CategoryCubit cubit) {
     if (state.status == CategoryStatus.loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      return const SkeletonProductGrid(rows: 3, scrollable: true);
     }
     final data = state.data;
     if (state.status == CategoryStatus.failed || data == null) {

@@ -10,6 +10,7 @@ import '../cubit/orders_cubit.dart';
 import '../widgets/order_card.dart';
 import '../widgets/orders_empty_view.dart';
 import '../widgets/orders_tabs.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// "طلباتي": the current and previous orders in two tabs.
 class OrdersPage extends StatelessWidget {
@@ -36,8 +37,11 @@ class OrdersPage extends StatelessWidget {
               child: ColoredBox(
                 color: AppColors.backgroundBody,
                 child: switch (state.status) {
-                  OrdersStatus.loading => const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
+                  OrdersStatus.loading => const SkeletonList(
+                    rows: 4,
+                    thumbnail: 0,
+                    lines: 3,
+                    card: true,
                   ),
                   OrdersStatus.failed => Center(
                     child: TextButton(

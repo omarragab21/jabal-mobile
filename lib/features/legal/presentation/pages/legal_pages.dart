@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_menu_row.dart';
 import '../../../../core/widgets/app_sub_page.dart';
 import '../../domain/entities/legal_document.dart';
 import '../../domain/usecases/get_legal_document.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// "السياسات": the terms and the privacy policy.
 class PoliciesPage extends StatelessWidget {
@@ -127,8 +128,9 @@ class _LegalDocumentPageState extends State<LegalDocumentPage> {
                 ],
               ],
             ),
-            _ => const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+            _ => const Padding(
+              padding: EdgeInsets.all(16),
+              child: Shimmer(child: ShimmerLines(lines: 12)),
             ),
           },
         );

@@ -12,6 +12,7 @@ import '../cubit/cart_cubit.dart';
 import '../widgets/cart_empty_view.dart';
 import '../widgets/cart_item_tile.dart';
 import '../widgets/item_note_sheet.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// The cart tab: how many products, "add more", the rows, and the subtotal
 /// with the button that continues to checkout. Empty, it invites to the
@@ -59,9 +60,7 @@ class _CartPageState extends State<CartPage> {
         body: ColoredBox(
           color: AppColors.backgroundBody,
           child: switch (state.status) {
-            CartStatus.loading => const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
+            CartStatus.loading => const SkeletonList(rows: 3, thumbnail: 110),
             CartStatus.failed => Center(
               child: TextButton(
                 onPressed: cubit.retry,

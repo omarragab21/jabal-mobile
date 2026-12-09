@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_sub_page.dart';
 import '../../domain/entities/payment_card.dart';
 import '../cubit/payment_cards_cubit.dart';
 import '../widgets/payment_card_view.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// "بطاقات الدفع": the saved cards and a button to add one.
 class PaymentCardsPage extends StatelessWidget {
@@ -32,8 +33,11 @@ class PaymentCardsPage extends StatelessWidget {
       builder: (context, state) => AppSubPage(
         title: t('title'),
         body: switch (state.status) {
-          PaymentCardsStatus.loading => const Center(
-            child: CircularProgressIndicator(color: AppColors.primary),
+          PaymentCardsStatus.loading => const SkeletonList(
+            rows: 3,
+            thumbnail: 0,
+            lines: 2,
+            card: true,
           ),
           PaymentCardsStatus.failed => Center(
             child: TextButton(

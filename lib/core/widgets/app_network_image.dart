@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../images/app_image_cache.dart';
 import '../theme/app_colors.dart';
+import 'shimmer.dart';
 
 /// A picture that never breaks the layout and is fetched only once: a soft
 /// placeholder while it loads, when the source is missing and when it cannot
@@ -70,7 +71,9 @@ class AppNetworkImage extends StatelessWidget {
             // Same address, same picture: keep showing it while it is
             // re-resolved instead of blinking to the placeholder.
             useOldImageOnUrlChange: true,
-            placeholder: (_, _) => placeholder,
+            placeholder: (_, _) => const Shimmer(
+              child: SizedBox.expand(child: ColoredBox(color: AppColors.white)),
+            ),
             errorWidget: (_, _, _) => placeholder,
           ),
         );

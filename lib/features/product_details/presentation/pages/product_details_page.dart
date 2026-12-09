@@ -23,6 +23,7 @@ import '../widgets/variant_selector.dart';
 import '../../domain/entities/product_variant.dart';
 import '../widgets/viewers_chip.dart';
 import 'image_preview_page.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// A product's page: pictures with the floating actions, the name, price and
 /// description, and the bar to choose a quantity and add it to the cart (or
@@ -160,11 +161,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                         ],
                       ),
                     )
-                  : const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary,
-                      ),
-                    ),
+                  : const SkeletonDetails(),
             );
           }
           return Scaffold(

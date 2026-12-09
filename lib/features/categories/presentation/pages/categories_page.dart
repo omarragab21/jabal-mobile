@@ -10,6 +10,7 @@ import '../../../home/domain/entities/product_category.dart';
 import '../../../home/presentation/widgets/home_search_field.dart';
 import '../cubit/sections_cubit.dart';
 import '../widgets/section_tile.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// The sections tab: a search field and one photo card per section. Tapping
 /// a section opens its page; typing in the search field swaps the cards for
@@ -78,8 +79,7 @@ class _SectionsPageState extends State<SectionsPage> {
         ),
       );
 
-  Widget _loader() =>
-      const Center(child: CircularProgressIndicator(color: AppColors.primary));
+  Widget _loader() => const SkeletonList(rows: 8, thumbnail: 56, lines: 1);
 
   @override
   Widget build(BuildContext context) {

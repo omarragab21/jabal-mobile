@@ -15,6 +15,7 @@ import '../widgets/category_grid.dart';
 import '../widgets/home_search_field.dart';
 import '../widgets/product_tile.dart';
 import '../widgets/product_section.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 /// Home tab: delivery address and product search on top, then the news bar,
 /// banners, the two "ask" shortcuts, the categories and a product row per
@@ -175,8 +176,7 @@ class _HomePageState extends State<HomePage> {
         ),
       );
 
-  Widget _loader() =>
-      const Center(child: CircularProgressIndicator(color: AppColors.primary));
+  Widget _loader() => const SkeletonHome();
 
   Widget _homeBody(HomeState state) {
     final cubit = context.read<HomeCubit>();

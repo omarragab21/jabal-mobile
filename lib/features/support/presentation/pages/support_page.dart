@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_menu_row.dart';
 import '../../../../core/widgets/app_sub_page.dart';
 import '../../domain/entities/store_info.dart';
 import '../cubit/store_info_cubit.dart';
+import '../../../../core/widgets/shimmer.dart';
 
 void _toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
@@ -28,8 +29,10 @@ Widget _statusBody(
   VoidCallback retry,
   Widget Function() ready,
 ) => switch (state.status) {
-  StoreInfoStatus.loading => const Center(
-    child: CircularProgressIndicator(color: AppColors.primary),
+  StoreInfoStatus.loading => const SkeletonList(
+    rows: 4,
+    thumbnail: 0,
+    lines: 2,
   ),
   StoreInfoStatus.failed => Center(
     child: TextButton(
