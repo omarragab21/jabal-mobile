@@ -125,7 +125,7 @@ void main() {
     expect(find.byKey(const ValueKey('cart-subtotal')), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('cart-subtotal'))).data,
-      '6.50 ر.س',
+      '6.50 د.أ',
     );
 
     // With one piece the minus is a bin; one more makes two.
@@ -138,7 +138,7 @@ void main() {
     expect(find.text('عدد المنتجات: 2'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('cart-subtotal'))).data,
-      '13.00 ر.س',
+      '13.00 د.أ',
     );
     expect(
       _inCart(find.byKey(const ValueKey('stepper-decrement'))),
@@ -199,14 +199,14 @@ void main() {
     // 13.00 + 2.00 delivery.
     final total = find.descendant(
       of: find.byKey(const ValueKey('price-total')),
-      matching: find.textContaining('ر.س'),
+      matching: find.textContaining('د.أ'),
     );
     Future<String> payable() async {
       await _reveal(tester, find.byKey(const ValueKey('price-total')));
       return tester.widget<Text>(total).data!;
     }
 
-    expect(await payable(), '15.00 ر.س');
+    expect(await payable(), '15.00 د.أ');
 
     // A wrong code is refused, a good one takes 10% off the products.
     await _reveal(tester, find.byKey(const ValueKey('promo-field')));
@@ -224,7 +224,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('promo-apply')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('promo-applied')), findsOneWidget);
-    expect(await payable(), '13.70 ر.س');
+    expect(await payable(), '13.70 د.أ');
 
     // Cash on delivery: confirm.
     await tester.tap(find.byKey(const ValueKey('confirm-order')));

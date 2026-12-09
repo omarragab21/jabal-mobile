@@ -144,17 +144,17 @@ void main() {
         find.descendant(of: card, matching: find.text(text));
     expect(inCard('فيتامين د3 5000 وحدة'), findsOneWidget);
     expect(inCard('60 كبسولة'), findsOneWidget);
-    expect(inCard('8.25 ر.س'), findsOneWidget);
-    final old = tester.widget<Text>(inCard('9.75 ر.س'));
+    expect(inCard('8.25 د.أ'), findsOneWidget);
+    final old = tester.widget<Text>(inCard('9.75 د.أ'));
     expect(old.style?.decoration, TextDecoration.lineThrough);
     // the paid price leads: it starts at the card's right edge
     expect(
-      tester.getTopRight(inCard('8.25 ر.س')).dx,
+      tester.getTopRight(inCard('8.25 د.أ')).dx,
       closeTo(tester.getTopRight(card).dx, 0.5),
     );
     // no discount -> no crossed-out price
     expect(
-      find.descendant(of: _card(104), matching: find.textContaining('ر.س')),
+      find.descendant(of: _card(104), matching: find.textContaining('د.أ')),
       findsOneWidget,
     );
 
@@ -225,7 +225,7 @@ void main() {
     expect(inCard('Vitamin D3 5000 IU'), findsOneWidget);
     expect(inCard('60 capsules'), findsOneWidget);
     expect(
-      tester.getTopLeft(inCard('8.25 SAR')).dx,
+      tester.getTopLeft(inCard('8.25 JOD')).dx,
       closeTo(tester.getTopLeft(card).dx, 0.5),
     );
     final heart = find.descendant(

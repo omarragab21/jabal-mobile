@@ -271,7 +271,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(ProductDetailsPage),
-          matching: find.text('6.50 ر.س'),
+          matching: find.text('6.50 د.أ'),
         ),
         findsNWidgets(2),
       );
@@ -279,7 +279,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
-      expect(find.text('13.00 ر.س'), findsOneWidget, reason: 'total of two');
+      expect(find.text('13.00 د.أ'), findsOneWidget, reason: 'total of two');
 
       await tester.tap(find.text('أضف للسلة'));
       await tester.pump();

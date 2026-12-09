@@ -281,7 +281,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('باقي 3 فقط'), findsOneWidget);
     // Under the name, in the option row and on the button.
-    expect(find.text('85.00 ر.س'), findsNWidgets(3));
+    expect(find.text('85.00 د.أ'), findsNWidgets(3));
 
     await tester.tap(find.byKey(const ValueKey('variant-الحجم-11')));
     await tester.pumpAndSettle();
