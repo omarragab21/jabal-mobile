@@ -5,6 +5,7 @@ import '../../core/network/token_provider.dart';
 import '../../core/storage/local_storage.dart';
 import 'data/datasources/auth_local_data_source.dart';
 import 'data/datasources/auth_remote_data_source.dart';
+import 'data/datasources/social_token_data_source.dart';
 import 'data/repositories/auth_repository_impl.dart';
 import 'data/validators/lib_phone_number_validator.dart';
 import 'domain/usecases/get_current_session.dart';
@@ -12,6 +13,7 @@ import 'domain/usecases/login.dart';
 import 'domain/usecases/logout.dart';
 import 'domain/usecases/register.dart';
 import 'domain/usecases/restore_session.dart';
+import 'domain/usecases/social_login.dart';
 import 'domain/validators/auth_validation.dart';
 import 'domain/validators/phone_number_validator.dart';
 import 'presentation/gate/auth_gate_cubit.dart';
@@ -26,11 +28,13 @@ class AuthModule {
   AuthModule(
     LocalStorage storage, {
     required AuthRemoteDataSource remote,
+    SocialTokenDataSource social = const FirebaseSocialTokenDataSource(),
     PhoneNumberValidator phoneValidator = const LibPhoneNumberValidator(),
     this.onContactSupport,
   }) : _repository = AuthRepositoryImpl(
          remote,
          AuthLocalDataSourceImpl(storage),
+         social: social,
        ),
        _validation = AuthValidation(phone: phoneValidator);
 
@@ -64,7 +68,8 @@ class AuthModule {
   );
 
   Widget loginPage() => BlocProvider(
-    create: (_) => LoginCubit(Login(_repository), _validation),
+    create: (_) =>
+        LoginCubit(Login(_repository), SocialLogin(_repository), _validation),
     child: LoginPage(onContactSupport: onContactSupport),
   );
 

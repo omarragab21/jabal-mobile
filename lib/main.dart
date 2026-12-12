@@ -31,6 +31,7 @@ import 'features/support/data/datasources/store_info_remote_data_source.dart';
 import 'features/support/support_module.dart';
 import 'features/auth/data/datasources/auth_remote_data_source.dart';
 import 'features/auth/data/datasources/api_auth_remote_data_source.dart';
+import 'features/auth/data/datasources/social_token_data_source.dart';
 import 'features/cart/cart_module.dart';
 import 'features/checkout/checkout_module.dart';
 import 'features/categories/categories_module.dart';
@@ -125,6 +126,7 @@ AppRouter buildAppRouter(
   LocalStorage storage, {
   ApiClient? apiClient,
   AuthRemoteDataSource? authRemote,
+  SocialTokenDataSource? socialTokens,
   HomeRemoteDataSource? homeRemote,
   WishlistRemoteDataSource? wishlistRemote,
   ProductDetailsRemoteDataSource? productRemote,
@@ -176,6 +178,7 @@ AppRouter buildAppRouter(
   auth = AuthModule(
     storage,
     remote: authRemote ?? ApiAuthRemoteDataSource(client),
+    social: socialTokens ?? const FirebaseSocialTokenDataSource(),
     onContactSupport: (context) => support.openSupport(context),
   );
   final storedCart = cartRepository ?? StoredCartRepository(storage);

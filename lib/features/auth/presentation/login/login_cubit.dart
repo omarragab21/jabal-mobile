@@ -1,14 +1,18 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../domain/entities/social_provider.dart';
 import '../../domain/usecases/login.dart';
+import '../../domain/usecases/social_login.dart';
 import '../../domain/validators/auth_validation.dart';
 import '../../domain/validators/email_validator.dart';
 import 'login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
-  LoginCubit(this._login, this._validation) : super(const LoginState());
+  LoginCubit(this._login, this._socialLogin, this._validation)
+    : super(const LoginState());
 
   final Login _login;
+  final SocialLogin _socialLogin;
   final AuthValidation _validation;
 
   String _email = '';
@@ -40,6 +44,22 @@ class LoginCubit extends Cubit<LoginState> {
             ? () => _validation.loginPassword.validate(_password)
             : () => null,
       ),
+    );
+  }
+
+  Future<void> socialSubmit(SocialProvider provider) async {
+    if (state.isLoading) return;
+    emit(state.copyWith(status: LoginStatus.loading, failure: () => null));
+    final result = await _socialLogin(provider);
+    if (isClosed) return;
+    result.when(
+      success: (session) => emit(
+        state.copyWith(
+          status: session == null ? LoginStatus.idle : LoginStatus.success,
+        ),
+      ),
+      failure: (f) =>
+          emit(state.copyWith(status: LoginStatus.failure, failure: () => f)),
     );
   }
 

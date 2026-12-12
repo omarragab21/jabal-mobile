@@ -2,6 +2,7 @@ import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/features/address/data/datasources/address_remote_data_source.dart';
 import 'package:dr_jabel/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:dr_jabel/features/auth/data/models/auth_session_model.dart';
+import 'package:dr_jabel/features/auth/domain/entities/social_provider.dart';
 import 'package:dr_jabel/features/home/data/datasources/wishlist_remote_data_source.dart';
 import 'package:dr_jabel/features/profile/data/datasources/profile_remote_data_source.dart';
 import 'package:dr_jabel/features/support/data/datasources/store_info_remote_data_source.dart';
@@ -60,6 +61,15 @@ class FakeAuthRemote implements AuthRemoteDataSource {
     if (email != account.user.email || password != fakePassword) {
       throw const ServerException('Wrong credentials', statusCode: 422);
     }
+    return AuthSessionModel(token: fakeToken, user: account.user);
+  }
+
+  @override
+  Future<AuthSessionModel> socialLogin({
+    required SocialProvider provider,
+    required String idToken,
+  }) async {
+    account.check();
     return AuthSessionModel(token: fakeToken, user: account.user);
   }
 

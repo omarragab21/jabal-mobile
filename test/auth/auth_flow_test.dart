@@ -45,6 +45,29 @@ Future<String?> _token() async =>
     (await SharedPreferences.getInstance()).getString(StorageKeys.authToken);
 
 void main() {
+  const google = ValueKey('login-google');
+  const apple = ValueKey('login-apple');
+
+  testWidgets(
+    'Android offers Google only',
+    (tester) async {
+      await pumpApp(tester, _seen);
+      expect(find.byKey(google), findsOneWidget);
+      expect(find.byKey(apple), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'iOS offers Google and Apple',
+    (tester) async {
+      await pumpApp(tester, _seen);
+      expect(find.byKey(google), findsOneWidget);
+      expect(find.byKey(apple), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets('empty login shows field errors, nothing is sent', (
     tester,
   ) async {

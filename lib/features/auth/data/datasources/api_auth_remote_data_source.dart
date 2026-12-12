@@ -1,5 +1,6 @@
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/json_reader.dart';
+import '../../domain/entities/social_provider.dart';
 import '../models/auth_session_model.dart';
 import 'auth_remote_data_source.dart';
 
@@ -41,6 +42,16 @@ class ApiAuthRemoteDataSource implements AuthRemoteDataSource {
     'phone_number': phone,
     'password': password,
     'password_confirmation': password,
+  });
+
+  @override
+  Future<AuthSessionModel> socialLogin({
+    required SocialProvider provider,
+    required String idToken,
+  }) => _session('/v1/auth/social-login', {
+    'id_token': idToken,
+    'provider': provider.name,
+    'device_name': deviceName,
   });
 
   @override

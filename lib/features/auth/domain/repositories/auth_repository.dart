@@ -1,6 +1,7 @@
 import '../../../../core/utils/result.dart';
 import '../entities/auth_session.dart';
 import '../entities/registration_data.dart';
+import '../entities/social_provider.dart';
 
 /// What the auth feature needs from the outside world.
 abstract interface class AuthRepository {
@@ -12,6 +13,10 @@ abstract interface class AuthRepository {
 
   /// Creates the account and signs it in.
   Future<Result<AuthSession>> register(RegistrationData data);
+
+  /// Signs in (or up) with [provider]; on success the session is saved on the
+  /// device. `null` when the customer backs out of the provider's sheet.
+  Future<Result<AuthSession?>> socialLogin(SocialProvider provider);
 
   /// The saved session, or `null` when the user isn't signed in.
   Future<Result<AuthSession?>> currentSession();

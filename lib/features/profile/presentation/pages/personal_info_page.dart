@@ -6,7 +6,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/app_sub_page.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../../auth/presentation/auth_messages.dart';
@@ -72,18 +71,6 @@ class PersonalInfoPage extends StatelessWidget {
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      if (profile.imageUrl != null)
-                        Padding(
-                          padding: EdgeInsets.only(top: 16.h),
-                          child: Center(
-                            child: ClipOval(
-                              child: SizedBox.square(
-                                dimension: 80.r,
-                                child: AppNetworkImage(url: profile.imageUrl!),
-                              ),
-                            ),
-                          ),
-                        ),
                       InfoRow(
                         icon: 'assets/icons/account/name.svg',
                         label: t('full_name'),

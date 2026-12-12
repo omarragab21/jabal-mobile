@@ -5,20 +5,24 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/entities/registration_data.dart';
+import '../../domain/entities/social_provider.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_local_data_source.dart';
 import '../datasources/auth_remote_data_source.dart';
+import '../datasources/social_token_data_source.dart';
 import '../models/auth_session_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(
     this._remote,
     this._local, {
+    this.social = const FirebaseSocialTokenDataSource(),
     this.restoreTimeout = const Duration(seconds: 8),
   });
 
   final AuthRemoteDataSource _remote;
   final AuthLocalDataSource _local;
+  final SocialTokenDataSource social;
 
   /// How long a launch waits for the server before trusting the saved session.
   /// A token rejected after that still ends the session on the next request.
@@ -69,6 +73,29 @@ class AuthRepositoryImpl implements AuthRepository {
       });
     } on UnauthorizedException {
       return const Err(InvalidCredentialsFailure());
+    } on AppException catch (e) {
+      return Err(Failure.fromException(e));
+    } on Object {
+      return const Err(UnknownFailure());
+    }
+  }
+
+  @override
+  Future<Result<AuthSession?>> socialLogin(SocialProvider provider) async {
+    try {
+      final idToken = await social.idToken(provider);
+      if (idToken == null) return const Success(null);
+      final session = await _remote.socialLogin(
+        provider: provider,
+        idToken: idToken,
+      );
+      return Success(await _signIn(session));
+    } on ServerException catch (e) {
+      return Err(
+        e.statusCode == 403
+            ? AccountBlockedFailure(e.message)
+            : Failure.fromException(e),
+      );
     } on AppException catch (e) {
       return Err(Failure.fromException(e));
     } on Object {

@@ -8,12 +8,14 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/formatters/input_formatters.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../domain/entities/social_provider.dart';
 import '../auth_messages.dart';
 import '../widgets/account_blocked_dialog.dart';
 import '../widgets/auth_footer_link.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/form_gap.dart';
 import '../widgets/password_field.dart';
+import '../widgets/social_login_buttons.dart';
 import 'login_cubit.dart';
 import 'login_state.dart';
 
@@ -108,6 +110,14 @@ class _LoginPageState extends State<LoginPage> {
               textInputAction: TextInputAction.done,
               onChanged: cubit.passwordChanged,
               onSubmitted: (_) => _submit(context),
+            ),
+            SocialLoginButtons(
+              onSelected: state.isLoading
+                  ? null
+                  : (SocialProvider provider) {
+                      FocusScope.of(context).unfocus();
+                      cubit.socialSubmit(provider);
+                    },
             ),
           ],
         ),

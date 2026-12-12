@@ -35,7 +35,10 @@
       "title": "Log in",
       "button": "Log in",
       "no_account": "Don't have an account?",
-      "create_account": "Create account"
+      "create_account": "Create account",
+      "or": "or",
+      "google": "Continue with Google",
+      "apple": "Continue with Apple"
     },
     "register": {
       "title": "Create account",
