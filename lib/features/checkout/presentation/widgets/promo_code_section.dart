@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/presentation/auth_messages.dart';
+import '../../domain/services/promo_refusal.dart';
 import '../cubit/checkout_cubit.dart';
 
 /// The discount code box: the field with its "apply" tab at the end, and a
@@ -120,7 +121,9 @@ class _PromoCodeContentState extends State<PromoCodeContent> {
         if (applied || invalid) ...[
           SizedBox(height: 8.h),
           Text(
-            applied ? t('promo_applied') : t('promo_invalid'),
+            applied
+                ? t('promo_applied')
+                : _refusalText(context, state.failure?.message ?? ''),
             key: ValueKey(applied ? 'promo-applied' : 'promo-invalid'),
             style: AppTextStyles.textSmRegular.copyWith(
               color: applied ? const Color(0xFF219F21) : AppColors.error,
@@ -129,5 +132,32 @@ class _PromoCodeContentState extends State<PromoCodeContent> {
         ],
       ],
     );
+  }
+}
+
+/// Why the code was refused, in the app's language.
+String _refusalText(BuildContext context, String message) {
+  final refusal = PromoRefusal.parse(message);
+  String t(String key, [Map<String, String>? args]) =>
+      'checkout.$key'.tr(context: context, namedArgs: args);
+  switch (refusal.reason) {
+    case PromoRefusalReason.minimumOrder:
+      return t('promo_minimum', {'amount': refusal.amount ?? ''});
+    case PromoRefusalReason.expired:
+      return t('promo_expired');
+    case PromoRefusalReason.usageLimit:
+      return t('promo_used_up');
+    case PromoRefusalReason.customerUsageLimit:
+      return t('promo_customer_limit');
+    case PromoRefusalReason.notWithOffers:
+      return t('promo_no_offers');
+    case PromoRefusalReason.invalid:
+      return t('promo_invalid');
+    case PromoRefusalReason.other:
+      // The server's own words, when they are in the app's language.
+      final arabic = RegExp(r'[؀-ۿ]').hasMatch(message);
+      return arabic == (context.locale.languageCode == 'ar')
+          ? message
+          : t('promo_invalid');
   }
 }

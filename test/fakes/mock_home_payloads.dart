@@ -213,6 +213,65 @@ Map<String, dynamic> _findCategory(int id) {
   throw StateError('Unknown mock category $id');
 }
 
+/// `GET /v1/mobile/brands` -> `data`: Cetaphil, Vichy, CeraVe (with products)
+/// and a hidden one that is off.
+const List<Map<String, dynamic>> mockBrands = [
+  {
+    'id': 3,
+    'is_active': true,
+    'is_featured': false,
+    'sort_order': 3,
+    'logo_url': '$_storage/brands/cerave.png',
+    'translations': {
+      'ar': {'name': 'سيرافي'},
+      'en': {'name': 'CeraVe'},
+    },
+  },
+  {
+    'id': 1,
+    'is_active': true,
+    'is_featured': true,
+    'sort_order': 1,
+    'logo_url': '$_storage/brands/cetaphil.png',
+    'translations': {
+      'ar': {'name': 'سيتافيل'},
+      'en': {'name': 'Cetaphil'},
+    },
+  },
+  {
+    'id': 2,
+    'is_active': true,
+    'is_featured': true,
+    'sort_order': 2,
+    'logo_url': '$_storage/brands/vichy.png',
+    'translations': {
+      'ar': {'name': 'فيشي'},
+      'en': {'name': 'Vichy'},
+    },
+  },
+  {
+    'id': 9,
+    'is_active': false,
+    'is_featured': false,
+    'sort_order': 0,
+    'translations': {
+      'ar': {'name': 'مخفية'},
+      'en': {'name': 'Hidden'},
+    },
+  },
+];
+
+/// Product id -> brand id.
+const Map<int, int> mockProductBrands = {
+  104: 1,
+  105: 1,
+  106: 1,
+  119: 2,
+  120: 2,
+  201: 2,
+  202: 3,
+};
+
 /// `GET /v1/mobile/products/all-products` -> `data`, in [languageCode] (the
 /// API localizes attribute names by the request language).
 List<Map<String, dynamic>> mockProducts(String languageCode) {
@@ -261,7 +320,7 @@ List<Map<String, dynamic>> mockProducts(String languageCode) {
     };
   }
 
-  return [
+  final all = [
     // Vitamins & supplements (64): 641 omega-3, 642 vitamin C, 643 immunity, 644 minerals
     product(
       104,
@@ -549,5 +608,10 @@ List<Map<String, dynamic>> mockProducts(String languageCode) {
       sizeAr: '100 مل',
       sizeEn: '100 ml',
     ),
+  ];
+  // which brand makes which product (the rest have none)
+  return [
+    for (final item in all)
+      {...item, 'brand_id': ?mockProductBrands[item['id']]},
   ];
 }

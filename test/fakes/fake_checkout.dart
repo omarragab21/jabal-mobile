@@ -13,15 +13,35 @@ class FakeCheckoutRemote implements CheckoutRemoteDataSource {
   Future<CheckoutOptions> fetchOptions() async => options;
 
   @override
-  Future<PromoDiscount> validatePromo(String code, double subtotal) async {
+  Future<PromoDiscount> validatePromo(
+    String code,
+    double subtotal,
+    List<OrderLineRequest> lines,
+  ) async {
     if (promoFailure case final error?) throw error;
     if (code.toLowerCase() != 'jabal2026') {
-      throw const ServerException(
-        CheckoutErrorCodes.invalidPromo,
-        statusCode: 422,
-      );
+      throw const PromoRefusedException();
     }
     return PromoDiscount(code: code, amount: subtotal * 0.10);
+  }
+
+  /// What the server's offers answer; none by default.
+  OfferQuote offers = const OfferQuote(grossSubtotal: 0, offerDiscount: 0);
+  final List<List<OrderLineRequest>> quoted = [];
+  final List<String?> quotedCodes = [];
+  String? quoteRefusal;
+
+  @override
+  Future<OfferQuote> quote(
+    List<OrderLineRequest> lines, {
+    String? couponCode,
+  }) async {
+    quoted.add(lines);
+    quotedCodes.add(couponCode);
+    if (couponCode != null && quoteRefusal != null) {
+      throw PromoRefusedException(quoteRefusal!);
+    }
+    return offers;
   }
 
   @override

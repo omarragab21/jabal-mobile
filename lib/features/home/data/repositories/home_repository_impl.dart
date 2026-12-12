@@ -1,9 +1,11 @@
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/utils/result.dart';
+import '../../domain/entities/brand.dart';
 import '../../domain/entities/category_page_data.dart';
 import '../../domain/entities/home_banner.dart';
 import '../../domain/entities/home_data.dart';
 import '../../domain/entities/news_item.dart';
+import '../../domain/entities/offer.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/product_category.dart';
 import '../../domain/entities/support_contact.dart';
@@ -23,6 +25,16 @@ class HomeRepositoryImpl implements HomeRepository {
       _remote.fetchBanners(languageCode),
       _remote.fetchCategories(languageCode),
       _remote.fetchProducts(languageCode),
+      // A failing offers list must not take the home page down.
+      _remote
+          .fetchOffers(languageCode)
+          .then<List<Offer>>((offers) => offers)
+          .onError<AppException>((_, _) => const <Offer>[]),
+      // Brands are an extra row: failing must not take the home page down.
+      _remote
+          .fetchBrands(languageCode)
+          .then<List<Brand>>((brands) => brands)
+          .onError<AppException>((_, _) => const <Brand>[]),
     ]);
     final news = results[0]! as List<NewsItem>;
     final banners = results[1]! as List<HomeBanner>;
@@ -30,9 +42,19 @@ class HomeRepositoryImpl implements HomeRepository {
     final products = results[3]! as List<Product>;
     final sortedBanners = [...banners]
       ..sort((a, b) => a.order.compareTo(b.order));
+    final offers = results[4]! as List<Offer>;
+    final brands = results[5]! as List<Brand>;
+    final byId = {for (final product in products) product.id: product};
     return HomeData(
       news: news,
+      offers: [
+        for (final offer in offers)
+          if (_offerProducts(offer, byId) case final items
+              when items.isNotEmpty)
+            offer.withProducts(items),
+      ],
       banners: sortedBanners,
+      brands: brands,
       categories: categories,
       sections: HomeData.sectionsOf(categories, [
         for (final product in products)
@@ -40,6 +62,21 @@ class HomeRepositoryImpl implements HomeRepository {
       ]),
     );
   });
+
+  /// The catalogue's copy of each product of the offer, or the short copy the
+  /// offer carries; inactive products are left out.
+  static List<Product> _offerProducts(Offer offer, Map<int, Product> byId) {
+    final copies = {for (final product in offer.products) product.id: product};
+    return [
+      for (final id in offer.productIds)
+        if (byId[id] ?? copies[id] case final product? when product.isActive)
+          product,
+    ];
+  }
+
+  @override
+  Future<Result<String>> getNewsBlocks(String id, String languageCode) =>
+      guard(() => _remote.fetchNewsBlocks(id, languageCode));
 
   @override
   Future<Result<SupportContact>> getSupportContact() =>
@@ -72,6 +109,37 @@ class HomeRepositoryImpl implements HomeRepository {
       products: [
         for (final product in products)
           if (product.isActive && ids.contains(product.categoryId)) product,
+      ],
+    );
+  });
+
+  @override
+  Future<Result<List<Brand>>> getBrands(String languageCode) =>
+      guard(() => _remote.fetchBrands(languageCode));
+
+  @override
+  Future<Result<CategoryPageData>> getBrandPage(
+    int brandId,
+    String languageCode,
+  ) => guard(() async {
+    final results = await Future.wait<Object?>([
+      _remote.fetchBrands(languageCode),
+      _remote.fetchProducts(languageCode),
+    ]);
+    final brands = results[0]! as List<Brand>;
+    final products = results[1]! as List<Product>;
+    final brand = brands.where((b) => b.id == brandId).firstOrNull;
+    if (brand == null) throw const NotFoundException();
+    return CategoryPageData(
+      // a brand page is a category page without sub-categories
+      category: ProductCategory(
+        id: brand.id,
+        name: brand.name,
+        imageUrl: brand.logoUrl,
+      ),
+      products: [
+        for (final product in products)
+          if (product.isActive && product.brandId == brandId) product,
       ],
     );
   });

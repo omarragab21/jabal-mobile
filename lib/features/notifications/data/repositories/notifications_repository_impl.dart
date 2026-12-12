@@ -106,6 +106,24 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   }
 
   @override
+  Future<void> subscribeToTopic(String topic) async {
+    try {
+      await _messaging.subscribeToTopic(topic);
+    } catch (error) {
+      if (kDebugMode) debugPrint('FCM subscribe $topic failed: $error');
+    }
+  }
+
+  @override
+  Future<void> unsubscribeFromTopic(String topic) async {
+    try {
+      await _messaging.unsubscribeFromTopic(topic);
+    } catch (error) {
+      if (kDebugMode) debugPrint('FCM unsubscribe $topic failed: $error');
+    }
+  }
+
+  @override
   Stream<String> get onTokenRefresh => _messaging.onTokenRefresh;
 
   @override

@@ -1,8 +1,10 @@
 import 'package:equatable/equatable.dart';
 
+import 'brand.dart';
 import 'home_banner.dart';
 import 'home_section.dart';
 import 'news_item.dart';
+import 'offer.dart';
 import 'product.dart';
 import 'product_category.dart';
 
@@ -10,15 +12,19 @@ import 'product_category.dart';
 class HomeData extends Equatable {
   const HomeData({
     this.news = const [],
+    this.offers = const [],
     this.banners = const [],
     this.categories = const [],
     this.sections = const [],
+    this.brands = const [],
   });
 
   final List<NewsItem> news;
+  final List<Offer> offers;
   final List<HomeBanner> banners;
   final List<ProductCategory> categories;
   final List<HomeSection> sections;
+  final List<Brand> brands;
 
   /// Groups [products] under their category (a product of a sub-category
   /// belongs to its parent too), keeping the order of [categories] and
@@ -39,5 +45,12 @@ class HomeData extends Equatable {
   ];
 
   @override
-  List<Object?> get props => [news, banners, categories, sections];
+  List<Object?> get props => [
+    news,
+    offers,
+    banners,
+    categories,
+    sections,
+    brands,
+  ];
 }

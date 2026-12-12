@@ -22,13 +22,42 @@ class CheckoutOptions extends Equatable {
 
 /// A discount code that was accepted: how much it takes off.
 class PromoDiscount extends Equatable {
-  const PromoDiscount({required this.code, required this.amount});
+  const PromoDiscount({required this.code, required this.amount, this.quote});
 
   final String code;
   final double amount;
 
+  /// The server's pricing of the cart with this code, when it was asked.
+  final OfferQuote? quote;
+
   @override
-  List<Object?> get props => [code, amount];
+  List<Object?> get props => [code, amount, quote];
+}
+
+/// The server's pricing of the cart's offers.
+class OfferQuote extends Equatable {
+  const OfferQuote({
+    required this.grossSubtotal,
+    required this.offerDiscount,
+    this.couponDiscount,
+  });
+
+  final double grossSubtotal;
+  final double offerDiscount;
+
+  /// What the discount code takes off; null when the server did not say.
+  final double? couponDiscount;
+
+  /// What is still to take off [subtotal]. The product prices already carry a
+  /// percentage or amount offer, so only the rest (free items) is left.
+  double savingOn(double subtotal) {
+    if (offerDiscount <= 0) return 0;
+    final saving = subtotal - (grossSubtotal - offerDiscount);
+    return (saving.clamp(0, subtotal) * 100).roundToDouble() / 100;
+  }
+
+  @override
+  List<Object?> get props => [grossSubtotal, offerDiscount, couponDiscount];
 }
 
 /// Every amount of the order, as expected before the server confirms it.
@@ -41,6 +70,7 @@ class CheckoutPricing extends Equatable {
     required this.tax,
     required this.total,
     this.taxRate = 0,
+    this.offerSaving = 0,
   });
 
   /// The products, after their own discounts.
@@ -49,13 +79,16 @@ class CheckoutPricing extends Equatable {
   /// What the products' own discounts saved (informational).
   final double savings;
   final double promoDiscount;
+
+  /// Free items of a "buy and get" offer, not in the product prices.
+  final double offerSaving;
   final double deliveryFee;
   final double tax;
 
   /// The tax percentage behind [tax], shown in its row's label.
   final double taxRate;
 
-  /// subtotal - promo + tax + delivery.
+  /// subtotal - offer - promo + tax + delivery.
   final double total;
 
   @override
@@ -63,6 +96,7 @@ class CheckoutPricing extends Equatable {
     subtotal,
     savings,
     promoDiscount,
+    offerSaving,
     deliveryFee,
     tax,
     taxRate,

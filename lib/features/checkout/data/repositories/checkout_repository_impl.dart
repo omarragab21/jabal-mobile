@@ -17,15 +17,21 @@ class CheckoutRepositoryImpl implements CheckoutRepository {
   Future<Result<PromoDiscount>> validatePromo(
     String code,
     double subtotal,
-  ) async {
+    List<OrderLineRequest> lines,
+  ) => _promoGuard(() => _remote.validatePromo(code, subtotal, lines));
+
+  @override
+  Future<Result<OfferQuote>> quote(
+    List<OrderLineRequest> lines, {
+    String? couponCode,
+  }) => _promoGuard(() => _remote.quote(lines, couponCode: couponCode));
+
+  /// A refused code becomes a failure carrying the server's reason.
+  Future<Result<T>> _promoGuard<T>(Future<T> Function() call) async {
     try {
-      return Success(await _remote.validatePromo(code, subtotal));
-    } on ServerException catch (e) {
-      // The server's code becomes a failure the page can word.
-      if (e.message == CheckoutErrorCodes.invalidPromo) {
-        return const Err(InvalidPromoCodeFailure());
-      }
-      return Err(Failure.fromException(e));
+      return Success(await call());
+    } on PromoRefusedException catch (e) {
+      return Err(InvalidPromoCodeFailure(e.reason));
     } on AppException catch (e) {
       return Err(Failure.fromException(e));
     } on Object {

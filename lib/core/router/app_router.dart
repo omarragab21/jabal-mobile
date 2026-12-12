@@ -51,6 +51,19 @@ class AppRouter {
         onOpenCart: main.openCartTab,
         onOpenProduct: _openProduct,
       ),
+      AppRoutes.brands => main.home.brandsPage(
+        onOpenCart: main.openCartTab,
+        onOpenBrand: (context, brand) => Navigator.pushNamed(
+          context,
+          AppRoutes.brand,
+          arguments: BrandArgs(brand.id),
+        ),
+      ),
+      AppRoutes.brand => main.home.brandPage(
+        settings.arguments as BrandArgs,
+        onOpenCart: main.openCartTab,
+        onOpenProduct: _openProduct,
+      ),
       AppRoutes.product => productDetails.page(
         settings.arguments as ProductDetailsArgs,
         onOpenCart: main.openCartTab,

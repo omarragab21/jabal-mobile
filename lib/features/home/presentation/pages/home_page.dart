@@ -5,14 +5,20 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../domain/entities/brand.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/entities/product_category.dart';
+import '../cubit/favorites_cubit.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
 import 'news_pages.dart';
+import 'offer_page.dart';
+import '../widgets/offer_card.dart';
+import '../../domain/entities/offer.dart';
 import '../widgets/news_ticker.dart';
 import '../widgets/ask_cards.dart';
 import '../widgets/banner_carousel.dart';
+import '../widgets/brands_row.dart';
 import '../widgets/category_grid.dart';
 import '../widgets/home_search_field.dart';
 import '../widgets/product_tile.dart';
@@ -28,6 +34,8 @@ class HomePage extends StatefulWidget {
     this.animations = true,
     this.onOpenCategories,
     this.onOpenCategory,
+    this.onOpenBrands,
+    this.onOpenBrand,
     this.onOpenProduct,
     this.onOpenSearch,
     this.deliveryHeaderBuilder,
@@ -43,6 +51,12 @@ class HomePage extends StatefulWidget {
 
   /// A category tile or a section arrow.
   final ValueChanged<ProductCategory>? onOpenCategory;
+
+  /// The brands row's arrow: open the list of all brands.
+  final VoidCallback? onOpenBrands;
+
+  /// A brand logo was tapped.
+  final ValueChanged<Brand>? onOpenBrand;
 
   /// A product card was tapped.
   final ProductOpener? onOpenProduct;
@@ -66,6 +80,9 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  /// The brands row comes after this many product rows.
+  static const int _brandsAfter = 2;
+
   String? _languageCode;
 
   @override
@@ -111,6 +128,34 @@ class _HomePageState extends State<HomePage> {
         await cubit.addToCart(product);
         if (mounted) showAddedToCart(context, product);
       },
+    );
+  }
+
+  void _openOffer(Offer offer) {
+    // The pushed page needs the cubits the product cards use.
+    final home = context.read<HomeCubit>();
+    final favorites = context.read<FavoritesCubit>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: home),
+            BlocProvider.value(value: favorites),
+          ],
+          child: OfferPage(
+            offer: offer,
+            productCard: (page, product) => ProductTile(
+              key: ValueKey('offer-product-${product.id}'),
+              product: product,
+              onTap: () => widget.onOpenProduct?.call(page, product),
+              onAddToCart: () async {
+                await home.addToCart(product);
+                if (page.mounted) showAddedToCart(page, product);
+              },
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -210,7 +255,10 @@ class _HomePageState extends State<HomePage> {
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => NewsListPage(items: data.news),
+                  builder: (_) => NewsListPage(
+                    items: data.news,
+                    loadBlocks: cubit.newsBlocks,
+                  ),
                 ),
               ),
               child: NewsTicker(
@@ -230,6 +278,15 @@ class _HomePageState extends State<HomePage> {
               key: const ValueKey('home-below-banner'),
               child: below,
             ),
+          if (data.offers.isNotEmpty) ...[
+            SizedBox(height: 16.h),
+            OffersRow(
+              key: const ValueKey('home-offers'),
+              title: _t('offers_title'),
+              offers: data.offers,
+              onOpen: _openOffer,
+            ),
+          ],
           SizedBox(height: 16.h),
           Padding(
             padding: side,
@@ -259,13 +316,37 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
-          for (final section in data.sections) ...[
+          for (final (index, section) in data.sections.indexed) ...[
+            // The brands sit after the second product row (or at the end).
+            if (index == _brandsAfter && data.brands.isNotEmpty) ...[
+              SizedBox(height: 24.h),
+              BrandsRow(
+                key: const ValueKey('home-brands'),
+                title: _t('brands_title'),
+                seeAllLabel: _t('see_all'),
+                brands: data.brands,
+                onSeeAll: widget.onOpenBrands,
+                onOpenBrand: widget.onOpenBrand,
+              ),
+            ],
             SizedBox(height: 24.h),
             ProductSection(
               title: section.title,
               seeAllLabel: _t('see_all'),
               onSeeAll: () => widget.onOpenCategory?.call(section.category),
               cards: [for (final p in section.products) _card(p)],
+            ),
+          ],
+          if (data.sections.length <= _brandsAfter &&
+              data.brands.isNotEmpty) ...[
+            SizedBox(height: 24.h),
+            BrandsRow(
+              key: const ValueKey('home-brands'),
+              title: _t('brands_title'),
+              seeAllLabel: _t('see_all'),
+              brands: data.brands,
+              onSeeAll: widget.onOpenBrands,
+              onOpenBrand: widget.onOpenBrand,
             ),
           ],
         ],

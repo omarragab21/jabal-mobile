@@ -43,6 +43,12 @@ class PriceSummaryContent extends StatelessWidget {
     return Column(
       children: [
         _Row(label: t('subtotal'), value: money(pricing.subtotal)),
+        if (pricing.offerSaving > 0.004)
+          _Row(
+            key: const ValueKey('price-offer'),
+            label: t('offer_discount'),
+            value: '- ${money(pricing.offerSaving)}',
+          ),
         if (pricing.promoDiscount > 0.004)
           _Row(
             key: const ValueKey('price-discounts'),

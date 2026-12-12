@@ -11,9 +11,12 @@ import '../../domain/entities/news_item.dart';
 /// "الأخبار والفعاليات": the blog posts, newest first. The server already
 /// answered in the app's language.
 class NewsListPage extends StatelessWidget {
-  const NewsListPage({super.key, required this.items});
+  const NewsListPage({super.key, required this.items, this.loadBlocks});
 
   final List<NewsItem> items;
+
+  /// Reads a post's content blocks as HTML.
+  final Future<String> Function(String id)? loadBlocks;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +35,8 @@ class NewsListPage extends StatelessWidget {
             borderRadius: BorderRadius.circular(16.r),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => NewsArticlePage(post: post),
+                builder: (_) =>
+                    NewsArticlePage(post: post, loadBlocks: loadBlocks),
               ),
             ),
             child: Container(
@@ -88,10 +92,11 @@ class NewsListPage extends StatelessWidget {
 }
 
 /// One post: cover, date, title and the body (headings, paragraphs, lists).
-class NewsArticlePage extends StatelessWidget {
-  const NewsArticlePage({super.key, required this.post});
+class NewsArticlePage extends StatefulWidget {
+  const NewsArticlePage({super.key, required this.post, this.loadBlocks});
 
   final NewsItem post;
+  final Future<String> Function(String id)? loadBlocks;
 
   /// The visible blocks of an HTML [html] body: `(isHeading, text)`.
   static List<(bool, String)> blocks(String html) => [
@@ -109,10 +114,24 @@ class NewsArticlePage extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  State<NewsArticlePage> createState() => _NewsArticlePageState();
+}
+
+class _NewsArticlePageState extends State<NewsArticlePage> {
+  /// The blocks follow the body once they arrive.
+  late final Future<String>? _extra = widget.loadBlocks?.call(widget.post.id);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String>(
+    future: _extra,
+    builder: (context, snapshot) => _article(context, snapshot.data ?? ''),
+  );
+
+  Widget _article(BuildContext context, String extra) {
+    final post = widget.post;
     final code = context.locale.languageCode;
     final shown = post.localize(code);
-    final parts = blocks(shown.content);
+    final parts = NewsArticlePage.blocks(shown.content + extra);
     return AppSubPage(
       title: 'home.news_title'.tr(context: context),
       body: ListView(

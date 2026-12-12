@@ -305,7 +305,13 @@ AppRouter buildAppRouter(
   // What belongs to the customer follows the session.
   auth.sessionChanges.listen((signedIn) {
     address.sessionChanged(signedIn);
-    notifications.sessionChanged(signedIn);
+    unawaited(() async {
+      final session = (await auth.getCurrentSession()).when(
+        success: (s) => s,
+        failure: (_) => null,
+      );
+      notifications.sessionChanged(signedIn, userId: session?.user.id);
+    }());
     if (signedIn) {
       unawaited(home.favorites.load());
     } else {

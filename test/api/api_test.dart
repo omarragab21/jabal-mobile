@@ -329,7 +329,7 @@ void main() {
         try {
           await ApiCheckoutRemoteDataSource(
             FakeApiClient((_) => throw error),
-          ).validatePromo('X', 10);
+          ).validatePromo('X', 10, const []);
         } on ServerException catch (e) {
           return e.message;
         }

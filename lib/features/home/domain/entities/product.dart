@@ -46,6 +46,7 @@ class Product extends Equatable {
     this.stock = 0,
     this.isActive = true,
     this.isFeatured = false,
+    this.brandId,
   }) : assert(price >= 0 && finalPrice >= 0);
 
   final int id;
@@ -63,6 +64,9 @@ class Product extends Equatable {
   final int stock;
   final bool isActive;
   final bool isFeatured;
+
+  /// The brand it belongs to; null when it has none.
+  final int? brandId;
 
   bool get hasDiscount => finalPrice < price;
 
@@ -99,5 +103,6 @@ class Product extends Equatable {
     stock,
     isActive,
     isFeatured,
+    brandId,
   ];
 }

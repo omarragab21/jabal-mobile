@@ -26,8 +26,21 @@ class ApplyPromoCode {
   const ApplyPromoCode(this._repository);
   final CheckoutRepository _repository;
 
-  Future<Result<PromoDiscount>> call(String code, double subtotal) =>
-      _repository.validatePromo(code.trim(), subtotal);
+  Future<Result<PromoDiscount>> call(
+    String code,
+    double subtotal,
+    List<OrderLineRequest> lines,
+  ) => _repository.validatePromo(code.trim(), subtotal, lines);
+}
+
+class QuoteOffers {
+  const QuoteOffers(this._repository);
+  final CheckoutRepository _repository;
+
+  Future<Result<OfferQuote>> call(
+    List<OrderLineRequest> lines, {
+    String? couponCode,
+  }) => _repository.quote(lines, couponCode: couponCode);
 }
 
 class PlaceOrder {

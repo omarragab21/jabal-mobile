@@ -57,6 +57,7 @@ class CheckoutModule {
               getOptions: GetCheckoutOptions(_repository),
               applyPromoCode: ApplyPromoCode(_repository),
               placeOrder: PlaceOrder(_repository),
+              quoteOffers: QuoteOffers(_repository),
               clearCart: _cart.clearCart,
               findAddress: (id) => _address.deliveryLocation.state.addresses
                   .where((a) => a.id == id)

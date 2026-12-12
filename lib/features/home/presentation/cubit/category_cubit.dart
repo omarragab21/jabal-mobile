@@ -5,14 +5,20 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../cart/domain/usecases/add_to_cart.dart';
 import '../../../cart/domain/usecases/watch_cart_count.dart';
 import '../../domain/entities/product.dart';
-import '../../domain/usecases/get_category_page.dart';
+import '../../../../core/utils/result.dart';
+import '../../domain/entities/category_page_data.dart';
 import 'category_state.dart';
+
+/// Loads the page of [id] in a language; a `GetCategoryPage` or a
+/// `GetBrandPage`.
+typedef CategoryPageLoader =
+    Future<Result<CategoryPageData>> Function(int id, String languageCode);
 
 /// View model of one category / section page.
 class CategoryCubit extends Cubit<CategoryState> {
   CategoryCubit({
     required this.categoryId,
-    required GetCategoryPage getCategoryPage,
+    required CategoryPageLoader getCategoryPage,
     required AddToCart addToCart,
     required WatchCartCount watchCartCount,
   }) : _getCategoryPage = getCategoryPage,
@@ -24,7 +30,7 @@ class CategoryCubit extends Cubit<CategoryState> {
   }
 
   final int categoryId;
-  final GetCategoryPage _getCategoryPage;
+  final CategoryPageLoader _getCategoryPage;
   final AddToCart _addToCart;
   late final StreamSubscription<int> _cartSub;
 

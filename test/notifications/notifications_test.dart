@@ -28,6 +28,55 @@ const _session = {StorageKeys.onboardingSeen: true, ...signedInPrefs};
 
 void main() {
   group('NotificationsModule unit tests', () {
+    Future<(NotificationsModule, FakeNotificationsRepository)> topicModule({
+      bool enabled = true,
+    }) async {
+      SharedPreferences.setMockInitialValues({
+        StorageKeys.languageCode: 'ar',
+        StorageKeys.notificationsEnabled: enabled,
+      });
+      final repo = FakeNotificationsRepository();
+      final module = NotificationsModule(
+        await SharedPrefsStorage.create(),
+        languageCode: () => 'ar',
+        onOpenOrderDetails: (_) {},
+        repository: repo,
+      );
+      return (module, repo);
+    }
+
+    test('signing in joins the customer topic user_<id>', () async {
+      final (module, repo) = await topicModule();
+      module.sessionChanged(true, userId: '91');
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.topicCalls, ['+user_91']);
+    });
+
+    test('another customer on the phone leaves the previous topic', () async {
+      final (module, repo) = await topicModule();
+      module.sessionChanged(true, userId: '91');
+      await Future<void>.delayed(Duration.zero);
+      module.sessionChanged(true, userId: '7');
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.topicCalls, ['+user_91', '-user_91', '+user_7']);
+    });
+
+    test('signing out leaves the topic', () async {
+      final (module, repo) = await topicModule();
+      module.sessionChanged(true, userId: '91');
+      await Future<void>.delayed(Duration.zero);
+      module.sessionChanged(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.topicCalls, ['+user_91', '-user_91']);
+    });
+
+    test('notifications off: no topic is joined', () async {
+      final (module, repo) = await topicModule(enabled: false);
+      module.sessionChanged(true, userId: '91');
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.topicCalls, isEmpty);
+    });
+
     test(
       'notifies when an order is received and attaches order_id payload',
       () async {

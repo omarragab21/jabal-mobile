@@ -89,6 +89,13 @@ class MainModule {
                   AppRoutes.category,
                   arguments: CategoryArgs(category.id),
                 ),
+                onOpenBrands: () =>
+                    Navigator.pushNamed(context, AppRoutes.brands),
+                onOpenBrand: (brand) => Navigator.pushNamed(
+                  context,
+                  AppRoutes.brand,
+                  arguments: BrandArgs(brand.id),
+                ),
                 onOpenProduct: openProduct,
                 onOpenSearch: openSearch,
                 belowBanner: orders.activeOrders(),

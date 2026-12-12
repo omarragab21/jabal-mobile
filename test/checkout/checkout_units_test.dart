@@ -36,6 +36,7 @@ class _Setup {
       getOptions: GetCheckoutOptions(repository),
       applyPromoCode: ApplyPromoCode(repository),
       placeOrder: PlaceOrder(repository),
+      quoteOffers: QuoteOffers(repository),
       clearCart: ClearCart(cart),
       findAddress: (_) => null,
       address: address,
@@ -48,6 +49,27 @@ class _Setup {
 }
 
 void main() {
+  test('a buy-and-get offer comes off the checkout total', () async {
+    final setup = _Setup();
+    // Two of the same product, one of them free.
+    await setup.cubit.load('ar');
+    final subtotal = setup.cubit.state.pricing.subtotal;
+    setup.remote.offers = OfferQuote(
+      grossSubtotal: subtotal,
+      offerDiscount: subtotal / 2,
+    );
+    await setup.cubit.load('ar');
+
+    final pricing = setup.cubit.state.pricing;
+    expect(pricing.offerSaving, closeTo(subtotal / 2, 0.01));
+    expect(
+      pricing.total,
+      closeTo(subtotal / 2 + pricing.tax + pricing.deliveryFee, 0.01),
+    );
+    expect(setup.remote.quoted.last.single.quantity, 2);
+    await setup.cubit.close();
+  });
+
   group('PricingCalculator', () {
     const cart = Cart([
       CartItem(
@@ -82,6 +104,19 @@ void main() {
       expect(fee(0), 2);
       expect(fee(21.25), 0);
       expect(fee(22), 2);
+    });
+
+    test('free delivery is judged on the products after the code', () {
+      double fee(double code) => PricingCalculator.calculate(
+        cart: cart,
+        options: const CheckoutOptions(
+          deliveryFee: 2,
+          freeDeliveryThreshold: 20,
+        ),
+        promo: PromoDiscount(code: 'x', amount: code),
+      ).deliveryFee;
+      expect(fee(1.25), 0); // 21.25 - 1.25 = 20.00
+      expect(fee(1.26), 2);
     });
 
     test('a code never takes off more than the products; empty is free', () {
@@ -119,6 +154,28 @@ void main() {
       expect(s.cubit.state.promo, isNull);
       await s.cubit.close();
     });
+
+    test(
+      'an applied code is priced with the cart, and dropped when refused',
+      () async {
+        final s = _Setup();
+        await s.cubit.load('ar');
+        s.cubit.promoChanged('Jabal2026');
+        await s.cubit.applyPromo();
+        await s.cubit.load('ar');
+        expect(s.remote.quotedCodes.last, 'Jabal2026');
+        expect(s.cubit.state.promo?.code, 'Jabal2026');
+
+        s.remote.quoteRefusal =
+            'This coupon code cannot be combined with active offers.';
+        await s.cubit.load('ar');
+        expect(s.cubit.state.promo, isNull);
+        expect(s.cubit.state.promoStatus, PromoStatus.invalid);
+        expect(s.cubit.state.failure?.message, s.remote.quoteRefusal);
+        expect(s.remote.quotedCodes.last, isNull);
+        await s.cubit.close();
+      },
+    );
 
     test('nothing is confirmed without an address', () async {
       final s = _Setup(address: null);

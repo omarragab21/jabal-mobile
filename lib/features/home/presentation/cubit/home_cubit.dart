@@ -4,6 +4,7 @@ import '../../../cart/domain/usecases/add_to_cart.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/usecases/contact_support.dart';
 import '../../domain/usecases/get_home_data.dart';
+import '../../domain/usecases/get_news_blocks.dart';
 import 'home_state.dart';
 
 /// View model of the home page: loads the content. (Searching has its own
@@ -13,7 +14,9 @@ class HomeCubit extends Cubit<HomeState> {
     required GetHomeData getHomeData,
     required AddToCart addToCart,
     required ContactSupport contactSupport,
+    GetNewsBlocks? getNewsBlocks,
   }) : _getHomeData = getHomeData,
+       _getNewsBlocks = getNewsBlocks,
        _addToCart = addToCart,
        _contactSupport = contactSupport,
        super(const HomeState());
@@ -21,6 +24,7 @@ class HomeCubit extends Cubit<HomeState> {
   final GetHomeData _getHomeData;
   final AddToCart _addToCart;
   final ContactSupport _contactSupport;
+  final GetNewsBlocks? _getNewsBlocks;
 
   String _languageCode = 'ar';
 
@@ -63,6 +67,13 @@ class HomeCubit extends Cubit<HomeState> {
   Future<bool> contactSupport(String message) async => (await _contactSupport(
     message,
   )).when(success: (_) => true, failure: (_) => false);
+
+  /// The content blocks of a post as HTML; '' when they cannot be read (the
+  /// article still shows its body).
+  Future<String> newsBlocks(String id) async {
+    final result = await _getNewsBlocks?.call(id, _languageCode);
+    return result?.when(success: (html) => html, failure: (_) => '') ?? '';
+  }
 
   Future<void> addToCart(Product product) => _addToCart(product.id);
 }

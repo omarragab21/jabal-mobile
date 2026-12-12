@@ -23,6 +23,10 @@ abstract class FirebaseMessagingDataSource {
   /// unregistered the server cannot reach it, so the system shows nothing.
   Future<void> setPushEnabled(bool enabled);
   Stream<String> get onTokenRefresh;
+
+  /// Joins / leaves an FCM topic, the address the server pushes to.
+  Future<void> subscribeToTopic(String topic);
+  Future<void> unsubscribeFromTopic(String topic);
   Stream<RemoteMessage> get onMessage;
   Stream<RemoteMessage> get onMessageOpenedApp;
   Future<RemoteMessage?> getInitialMessage();
@@ -65,6 +69,14 @@ class FirebaseMessagingDataSourceImpl implements FirebaseMessagingDataSource {
 
   @override
   Stream<String> get onTokenRefresh => _messaging.onRegistered;
+
+  @override
+  Future<void> subscribeToTopic(String topic) =>
+      _messaging.subscribeToTopic(topic);
+
+  @override
+  Future<void> unsubscribeFromTopic(String topic) =>
+      _messaging.unsubscribeFromTopic(topic);
 
   @override
   Stream<RemoteMessage> get onMessage => FirebaseMessaging.onMessage;

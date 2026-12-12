@@ -103,6 +103,8 @@ class NotificationsModule {
       return;
     }
     await _repository.setPushEnabled(true);
+    final topic = _storage.getString(StorageKeys.pushTopic);
+    if (topic != null) await _repository.subscribeToTopic(topic);
     final token = await _repository.getToken();
     if (token != null && token.isNotEmpty) await _persistToken(token);
   }
@@ -166,11 +168,31 @@ class NotificationsModule {
   }
 
   /// Clears per-customer order status snapshots when the user signs out.
-  void sessionChanged(bool signedIn) {
+  void sessionChanged(bool signedIn, {String? userId}) {
+    unawaited(_syncTopic(signedIn ? userId : null));
     if (!signedIn) {
       _navigationReady = false;
       _pendingOrderId = null;
       unawaited(_tracker.clear());
+    }
+  }
+
+  /// The topic the server pushes this customer's order updates to.
+  static String topicFor(String userId) => 'user_$userId';
+
+  /// Subscribes to the signed-in customer's topic (`user_<id>`) and leaves the
+  /// previous one, so a pushed update never reaches the next person to use the
+  /// phone. `null` leaves without joining another.
+  Future<void> _syncTopic(String? userId) async {
+    final next = userId == null || userId.isEmpty ? null : topicFor(userId);
+    final current = _storage.getString(StorageKeys.pushTopic);
+    if (current != null && current != next) {
+      await _repository.unsubscribeFromTopic(current);
+      await _storage.remove(StorageKeys.pushTopic);
+    }
+    if (next != null && isNotificationsEnabled) {
+      await _repository.subscribeToTopic(next);
+      await _storage.setString(StorageKeys.pushTopic, next);
     }
   }
 

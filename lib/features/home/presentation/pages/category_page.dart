@@ -19,13 +19,21 @@ import '../../../../core/widgets/shimmer.dart';
 /// A section page: header with the cart, the sub-section chips (when the
 /// section has any) and the product grid. A chip filters the grid in place.
 class CategoryPage extends StatefulWidget {
-  const CategoryPage({super.key, required this.onOpenCart, this.onOpenProduct});
+  const CategoryPage({
+    super.key,
+    required this.onOpenCart,
+    this.onOpenProduct,
+    this.emptyTextKey = 'empty_category',
+  });
 
   /// The cart icon was tapped; gets this page's context to navigate with.
   final ValueChanged<BuildContext> onOpenCart;
 
   /// A product card was tapped.
   final ProductOpener? onOpenProduct;
+
+  /// `home.*` key of the text shown when there are no products.
+  final String emptyTextKey;
 
   @override
   State<CategoryPage> createState() => _CategoryPageState();
@@ -93,7 +101,7 @@ class _CategoryPageState extends State<CategoryPage> {
                   bottom: false,
                   child: AppPageHeader(
                     title: data?.category.name ?? '',
-                    trailing: _CartButton(
+                    trailing: HeaderCartButton(
                       count: state.cartCount,
                       label: 'nav.cart'.tr(context: context),
                       onTap: () => widget.onOpenCart(context),
@@ -142,7 +150,7 @@ class _CategoryPageState extends State<CategoryPage> {
       );
     }
     final products = state.visibleProducts;
-    if (products.isEmpty) return _message(_t('empty_category'));
+    if (products.isEmpty) return _message(_t(widget.emptyTextKey));
     return ProductGrid(
       padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h),
       cards: [
@@ -162,8 +170,9 @@ class _CategoryPageState extends State<CategoryPage> {
 }
 
 /// Cart icon with the item count, at the end of the header.
-class _CartButton extends StatelessWidget {
-  const _CartButton({
+class HeaderCartButton extends StatelessWidget {
+  const HeaderCartButton({
+    super.key,
     required this.count,
     required this.label,
     required this.onTap,

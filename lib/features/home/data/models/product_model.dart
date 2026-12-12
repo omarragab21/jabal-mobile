@@ -16,6 +16,7 @@ class ProductModel extends Product {
     super.stock,
     super.isActive,
     super.isFeatured,
+    super.brandId,
   });
 
   factory ProductModel.fromJson(
@@ -49,7 +50,16 @@ class ProductModel extends Product {
       stock: JsonReader.integer(json['number']),
       isActive: JsonReader.boolean(json['is_active'], true),
       isFeatured: JsonReader.boolean(json['is_featured']),
+      brandId: _brandId(json),
     );
+  }
+
+  /// `brand_id`, or the id of the nested `brand`; null without a brand.
+  static int? _brandId(Map<String, dynamic> json) {
+    final id = JsonReader.integer(
+      json['brand_id'] ?? JsonReader.map(json['brand'])['id'],
+    );
+    return id > 0 ? id : null;
   }
 
   /// `{"الحجم": [{id, name, value_code}], ...}` — or `[]` when there are none.

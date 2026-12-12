@@ -1,4 +1,5 @@
 import '../fakes/fake_api_client.dart';
+import 'package:dr_jabel/features/home/data/models/offer_model.dart';
 import 'package:dr_jabel/features/home/data/datasources/api_home_remote_data_source.dart';
 import '../fakes/fake_account.dart';
 import 'package:dr_jabel/core/error/exceptions.dart';
@@ -10,6 +11,7 @@ import 'package:dr_jabel/features/cart/domain/usecases/add_to_cart.dart';
 import 'package:dr_jabel/features/cart/domain/usecases/watch_cart_count.dart';
 import 'package:dr_jabel/features/home/data/datasources/home_remote_data_source.dart';
 import '../fakes/mock_home_remote_data_source.dart';
+import 'package:dr_jabel/features/home/data/models/brand_model.dart';
 import 'package:dr_jabel/features/home/data/models/home_banner_model.dart';
 import 'package:dr_jabel/features/home/data/models/news_item_model.dart';
 import 'package:dr_jabel/features/home/data/models/product_category_model.dart';
@@ -93,6 +95,12 @@ class _FailingRemote implements HomeRemoteDataSource {
       Future.error(const NetworkException());
   @override
   Future<List<NewsItemModel>> fetchNews(String languageCode) async => [];
+  @override
+  Future<String> fetchNewsBlocks(String id, String languageCode) async => '';
+  @override
+  Future<List<OfferModel>> fetchOffers(String languageCode) async => [];
+  @override
+  Future<List<BrandModel>> fetchBrands(String languageCode) async => [];
   @override
   Future<List<ProductModel>> fetchProducts(
     String languageCode, {
@@ -585,7 +593,7 @@ void main() {
       final repo = HomeRepositoryImpl(_fast);
       CategoryCubit make(HomeRepository r, int id) => CategoryCubit(
         categoryId: id,
-        getCategoryPage: GetCategoryPage(r),
+        getCategoryPage: GetCategoryPage(r).call,
         addToCart: AddToCart(cart),
         watchCartCount: WatchCartCount(cart),
       );

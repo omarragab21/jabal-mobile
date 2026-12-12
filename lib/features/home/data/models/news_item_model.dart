@@ -77,6 +77,40 @@ class NewsItemModel extends NewsItem {
     );
   }
 
+  /// A post's content blocks, in their order, as simple HTML (headings,
+  /// paragraphs and list items) the article page can show.
+  static String blocksHtml(Object? raw) {
+    final blocks = JsonReader.mapList(raw)
+      ..sort(
+        (a, b) => JsonReader.integer(
+          a['sort_order'],
+        ).compareTo(JsonReader.integer(b['sort_order'])),
+      );
+    final html = StringBuffer();
+    for (final block in blocks) {
+      final title = JsonReader.string(block['title']);
+      final content = JsonReader.string(block['content']);
+      final items = block['list_items'];
+      if (title.isNotEmpty) html.write('<h3>${_escape(title)}</h3>');
+      if (content.isNotEmpty) {
+        html.write(
+          RegExp(r'<(p|li|h[1-6]|blockquote)\b').hasMatch(content)
+              ? content
+              : '<p>${_escape(content)}</p>',
+        );
+      }
+      if (items is List) {
+        for (final item in items.whereType<String>()) {
+          html.write('<li>${_escape(item)}</li>');
+        }
+      }
+    }
+    return html.toString();
+  }
+
+  static String _escape(String text) =>
+      text.replaceAll('<', '‹').replaceAll('>', '›');
+
   /// `publishedPosts`: the published posts of [posts] that have an id and a
   /// slug and are not dated after [today] (`YYYY-MM-DD`), newest first.
   /// Drafts and posts dated in the future are left out.

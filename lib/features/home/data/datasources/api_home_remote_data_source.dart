@@ -3,8 +3,10 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_pages.dart';
 import '../../../../core/utils/json_reader.dart';
 import '../../domain/entities/support_contact.dart';
+import '../models/brand_model.dart';
 import '../models/home_banner_model.dart';
 import '../models/news_item_model.dart';
+import '../models/offer_model.dart';
 import '../models/product_category_model.dart';
 import '../models/support_contact_model.dart';
 import '../models/product_model.dart';
@@ -59,6 +61,27 @@ class ApiHomeRemoteDataSource implements HomeRemoteDataSource {
     }
   }
 
+  /// Only the post's own page (`/blog-posts/{id}`) carries the blocks.
+  @override
+  Future<String> fetchNewsBlocks(String id, String languageCode) async {
+    final json = await _get(
+      '/v1/mobile/blog-posts/${Uri.encodeComponent(id)}',
+      languageCode,
+    );
+    return NewsItemModel.blocksHtml(JsonReader.map(json['data'])['blocks']);
+  }
+
+  /// Like the news, offers never stop the home page: a 404 is no offers.
+  @override
+  Future<List<OfferModel>> fetchOffers(String languageCode) async {
+    try {
+      final json = await _get('/v1/mobile/offers', languageCode);
+      return OfferModel.runningList(json['data'], languageCode);
+    } on NotFoundException {
+      return const [];
+    }
+  }
+
   @override
   Future<List<HomeBannerModel>> fetchBanners(String languageCode) async {
     final json = await _get('/v1/mobile/sliders', languageCode, {
@@ -85,6 +108,23 @@ class ApiHomeRemoteDataSource implements HomeRemoteDataSource {
       for (final item in items)
         ProductCategoryModel.fromJson(item, languageCode),
     ];
+  }
+
+  /// `GET /v1/mobile/brands`, only the brands that have products. A 404 (a
+  /// backend without brands) is simply no brands.
+  @override
+  Future<List<BrandModel>> fetchBrands(String languageCode) async {
+    try {
+      final items = await fetchAllPages(
+        _client,
+        '/v1/mobile/brands',
+        query: {'with_products_only': 1},
+        headers: {'Accept-Language': languageCode},
+      );
+      return BrandModel.visibleList(items, languageCode);
+    } on NotFoundException {
+      return const [];
+    }
   }
 
   @override

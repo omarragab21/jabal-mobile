@@ -40,6 +40,17 @@ class FakeNotificationsRepository implements NotificationsRepository {
   Future<void> setPushEnabled(bool enabled) async =>
       pushEnabledCalls.add(enabled);
 
+  /// Every topic joined / left, in order (`+topic` / `-topic`).
+  final List<String> topicCalls = [];
+
+  @override
+  Future<void> subscribeToTopic(String topic) async =>
+      topicCalls.add('+$topic');
+
+  @override
+  Future<void> unsubscribeFromTopic(String topic) async =>
+      topicCalls.add('-$topic');
+
   @override
   Future<String?> getToken() async => token;
 

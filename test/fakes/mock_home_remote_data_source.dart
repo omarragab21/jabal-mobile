@@ -1,7 +1,9 @@
 import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/features/home/domain/entities/support_contact.dart';
+import 'package:dr_jabel/features/home/data/models/brand_model.dart';
 import 'package:dr_jabel/features/home/data/models/home_banner_model.dart';
 import 'package:dr_jabel/features/home/data/models/news_item_model.dart';
+import 'package:dr_jabel/features/home/data/models/offer_model.dart';
 import 'package:dr_jabel/features/home/data/models/product_category_model.dart';
 import 'package:dr_jabel/features/home/data/models/support_contact_model.dart';
 import 'package:dr_jabel/features/home/data/models/product_model.dart';
@@ -34,6 +36,14 @@ class MockHomeRemoteDataSource implements HomeRemoteDataSource {
       _respond(() => NewsItemModel.publishedList(mockBlogPosts));
 
   @override
+  Future<String> fetchNewsBlocks(String id, String languageCode) =>
+      _respond(() => '');
+
+  @override
+  Future<List<OfferModel>> fetchOffers(String languageCode) =>
+      _respond(() => const []);
+
+  @override
   Future<List<HomeBannerModel>> fetchBanners(String languageCode) => _respond(
     () => [
       for (final item in mockSliders)
@@ -50,6 +60,10 @@ class MockHomeRemoteDataSource implements HomeRemoteDataSource {
             ProductCategoryModel.fromJson(item, languageCode),
         ],
       );
+
+  @override
+  Future<List<BrandModel>> fetchBrands(String languageCode) =>
+      _respond(() => BrandModel.visibleList(mockBrands, languageCode));
 
   @override
   Future<List<ProductModel>> fetchProducts(

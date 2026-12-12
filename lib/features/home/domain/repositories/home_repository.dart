@@ -1,4 +1,5 @@
 import '../../../../core/utils/result.dart';
+import '../entities/brand.dart';
 import '../entities/category_page_data.dart';
 import '../entities/home_data.dart';
 import '../entities/product.dart';
@@ -10,6 +11,9 @@ import '../entities/support_contact.dart';
 abstract interface class HomeRepository {
   Future<Result<HomeData>> getHome(String languageCode);
 
+  /// The content blocks of a blog post as HTML.
+  Future<Result<String>> getNewsBlocks(String id, String languageCode);
+
   /// The support team's contact details.
   Future<Result<SupportContact>> getSupportContact();
 
@@ -20,6 +24,16 @@ abstract interface class HomeRepository {
   /// products; a [NotFoundFailure] when there is no such category.
   Future<Result<CategoryPageData>> getCategoryPage(
     int categoryId,
+    String languageCode,
+  );
+
+  /// The brands that have products, in display order.
+  Future<Result<List<Brand>>> getBrands(String languageCode);
+
+  /// The brand with [brandId] and its products, shaped like a category page;
+  /// a [NotFoundFailure] when there is no such brand.
+  Future<Result<CategoryPageData>> getBrandPage(
+    int brandId,
     String languageCode,
   );
 

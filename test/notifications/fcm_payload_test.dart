@@ -34,6 +34,16 @@ class _FakeFcm implements FirebaseMessagingDataSource {
     pushCalls.add(enabled);
   }
 
+  final topicCalls = <String>[];
+
+  @override
+  Future<void> subscribeToTopic(String topic) async =>
+      topicCalls.add('+$topic');
+
+  @override
+  Future<void> unsubscribeFromTopic(String topic) async =>
+      topicCalls.add('-$topic');
+
   @override
   Future<String?> getToken() async {
     tokenReads++;
