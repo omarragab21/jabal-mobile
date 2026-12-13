@@ -16,6 +16,10 @@ class FavoritesCubit extends Cubit<Set<int>> {
   /// Told when a change or the first read failed.
   void Function(Failure failure)? onFailure;
 
+  /// Asked before a heart changes; false leaves it (a guest is asked to log
+  /// in first, the wishlist lives on the server).
+  Future<bool> Function()? canChange;
+
   final Set<int> _pending = {};
 
   /// Bumped on every sign in/out, so late answers for another account are
@@ -44,6 +48,9 @@ class FavoritesCubit extends Cubit<Set<int>> {
 
   /// For pages that know a product only by its id (the product details).
   Future<void> toggleId(int productId) async {
+    final gate = canChange;
+    if (gate != null && !await gate()) return;
+    if (isClosed) return;
     // A second tap while the first is on its way would race it.
     if (!_pending.add(productId)) return;
     final session = _session;

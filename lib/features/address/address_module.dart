@@ -115,12 +115,22 @@ class AddressModule {
   /// The app-wide delivery place (home header, sheets).
   DeliveryLocationCubit get deliveryLocation => _cubit;
 
+  /// Asked before the delivery sheet opens from the home header; false keeps
+  /// it closed (addresses are saved on the server, so a guest logs in first).
+  Future<bool> Function(BuildContext context)? canPickDelivery;
+
   /// The home header: the address line with [below] under it.
   Widget header(Widget below) => BlocProvider.value(
     value: _cubit,
     child: Builder(
-      builder: (context) =>
-          DeliveryHeader(below: below, onTap: () => openDeliverySheet(context)),
+      builder: (context) => DeliveryHeader(
+        below: below,
+        onTap: () async {
+          final gate = canPickDelivery;
+          if (gate != null && !await gate(context)) return;
+          if (context.mounted) await openDeliverySheet(context);
+        },
+      ),
     ),
   );
 

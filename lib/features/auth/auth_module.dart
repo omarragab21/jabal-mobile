@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/network/token_provider.dart';
+import '../../core/session/sign_in_guard.dart';
 import '../../core/storage/local_storage.dart';
 import 'data/datasources/auth_local_data_source.dart';
 import 'data/datasources/auth_remote_data_source.dart';
@@ -31,7 +32,9 @@ class AuthModule {
     SocialTokenDataSource social = const FirebaseSocialTokenDataSource(),
     PhoneNumberValidator phoneValidator = const LibPhoneNumberValidator(),
     this.onContactSupport,
-  }) : _repository = AuthRepositoryImpl(
+    SignInGuard? guard,
+  }) : _guard = guard ?? SignInGuard(storage),
+       _repository = AuthRepositoryImpl(
          remote,
          AuthLocalDataSourceImpl(storage),
          social: social,
@@ -40,6 +43,10 @@ class AuthModule {
 
   final AuthRepositoryImpl _repository;
   final AuthValidation _validation;
+
+  /// Guest browsing: who is signed in, and the "log in first" dialog.
+  SignInGuard get guard => _guard;
+  final SignInGuard _guard;
   final Future<void> Function(BuildContext context)? onContactSupport;
 
   /// Reads the saved token, for the HTTP client.
@@ -63,14 +70,20 @@ class AuthModule {
   Logout get logout => Logout(_repository);
 
   Widget gatePage() => BlocProvider(
-    create: (_) => AuthGateCubit(RestoreSession(_repository))..check(),
+    create: (_) => AuthGateCubit(
+      RestoreSession(_repository),
+      guestChosen: () => _guard.guestChosen,
+    )..check(),
     child: const AuthGatePage(),
   );
 
   Widget loginPage() => BlocProvider(
     create: (_) =>
         LoginCubit(Login(_repository), SocialLogin(_repository), _validation),
-    child: LoginPage(onContactSupport: onContactSupport),
+    child: LoginPage(
+      onContactSupport: onContactSupport,
+      onContinueAsGuest: _guard.chooseGuest,
+    ),
   );
 
   Widget registerPage() => BlocProvider(

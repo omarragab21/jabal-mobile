@@ -20,10 +20,13 @@ import 'login_cubit.dart';
 import 'login_state.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.onContactSupport});
+  const LoginPage({super.key, this.onContactSupport, this.onContinueAsGuest});
 
   /// Opens the support page, for a blocked account.
   final Future<void> Function(BuildContext context)? onContactSupport;
+
+  /// Remembers that the person browses without an account.
+  final Future<void> Function()? onContinueAsGuest;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -45,9 +48,19 @@ class _LoginPageState extends State<LoginPage> {
     context.read<LoginCubit>().submit();
   }
 
+  Future<void> _continueAsGuest(BuildContext context) async {
+    FocusScope.of(context).unfocus();
+    final navigator = Navigator.of(context);
+    await widget.onContinueAsGuest?.call();
+    navigator.pushNamedAndRemoveUntil(AppRoutes.main, (_) => false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<LoginCubit>();
+    // Opened from the "log in first" dialog: back returns to browsing, so no
+    // guest button is needed.
+    final fromApp = Navigator.of(context).canPop();
 
     return BlocConsumer<LoginCubit, LoginState>(
       listenWhen: (p, c) => p.status != c.status,
@@ -78,7 +91,7 @@ class _LoginPageState extends State<LoginPage> {
       },
       builder: (context, state) => AuthScaffold(
         title: 'auth.login.title'.tr(context: context),
-        showBack: false,
+        showBack: fromApp,
         loading: state.isLoading,
         body: Column(
           children: [
@@ -128,6 +141,17 @@ class _LoginPageState extends State<LoginPage> {
               label: 'auth.login.button'.tr(context: context),
               onPressed: state.isLoading ? null : () => _submit(context),
             ),
+            if (!fromApp) ...[
+              SizedBox(height: 8.h),
+              AppButton(
+                key: const ValueKey('continue-as-guest'),
+                label: 'auth.guest.continue_as_guest'.tr(context: context),
+                variant: AppButtonVariant.secondary,
+                onPressed: state.isLoading
+                    ? null
+                    : () => _continueAsGuest(context),
+              ),
+            ],
             SizedBox(height: 16.h),
             AuthFooterLink(
               question: 'auth.login.no_account'.tr(context: context),

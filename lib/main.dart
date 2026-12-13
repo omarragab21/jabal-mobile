@@ -314,9 +314,19 @@ AppRouter buildAppRouter(
         ),
         openFavorites: (context) =>
             Navigator.pushNamed(context, AppRoutes.favorites),
+        guard: auth.guard,
       ),
+      guard: auth.guard,
     ),
   );
+
+  // Guest browsing: what the server keeps per customer asks to log in first.
+  home.favorites.canChange = () async {
+    final context = router.navigatorKey.currentState?.overlay?.context;
+    if (context == null) return auth.guard.isSignedIn;
+    return auth.guard.require(context);
+  };
+  address.canPickDelivery = auth.guard.require;
 
   home.favorites.onFailure = (failure) => _showMessage(
     router,
@@ -325,6 +335,8 @@ AppRouter buildAppRouter(
 
   // What belongs to the customer follows the session.
   auth.sessionChanges.listen((signedIn) {
+    // Signed in or out: the next launch asks again (login, or guest).
+    unawaited(auth.guard.forgetGuest());
     address.sessionChanged(signedIn);
     unawaited(() async {
       final session = (await auth.getCurrentSession()).when(

@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_confirm_dialog.dart';
 import '../../../../core/widgets/app_menu_row.dart';
 import '../../../../core/widgets/app_page_header.dart';
@@ -45,9 +46,21 @@ class AccountActions {
 
 /// The account tab: the menu.
 class AccountPage extends StatelessWidget {
-  const AccountPage({super.key, required this.actions});
+  const AccountPage({
+    super.key,
+    required this.actions,
+    this.isGuest = false,
+    this.requireSignIn,
+  });
 
   final AccountActions actions;
+
+  /// Browsing without an account: the rows that need one ask to log in first,
+  /// and a login button takes the place of logout.
+  final bool isGuest;
+
+  /// True when signed in; otherwise shows the "log in first" dialog.
+  final Future<bool> Function(BuildContext context)? requireSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +71,15 @@ class AccountPage extends StatelessWidget {
     Future<void> open(Future<void> Function(BuildContext) action) async {
       await action(context);
       await cubit.load();
+    }
+
+    /// Same, for a row that needs an account.
+    Future<void> openSignedIn(
+      Future<void> Function(BuildContext) action,
+    ) async {
+      final gate = requireSignIn;
+      if (gate != null && !await gate(context)) return;
+      if (context.mounted) await open(action);
     }
 
     return BlocListener<AccountCubit, AccountState>(
@@ -105,19 +127,19 @@ class AccountPage extends StatelessWidget {
                         key: const ValueKey('menu-personal-info'),
                         iconAsset: 'assets/icons/account/profile.svg',
                         label: t('personal_info'),
-                        onTap: () => open(actions.openPersonalInfo),
+                        onTap: () => openSignedIn(actions.openPersonalInfo),
                       ),
                       AppMenuRow(
                         key: const ValueKey('menu-addresses'),
                         iconAsset: 'assets/icons/account/addresses.svg',
                         label: t('addresses'),
-                        onTap: () => open(actions.openAddresses),
+                        onTap: () => openSignedIn(actions.openAddresses),
                       ),
                       AppMenuRow(
                         key: const ValueKey('menu-favorites'),
                         leading: const Icon(Icons.favorite_border, size: 24),
                         label: t('favorites'),
-                        onTap: () => open(actions.openFavorites),
+                        onTap: () => openSignedIn(actions.openFavorites),
                       ),
                       AppMenuRow(
                         key: const ValueKey('menu-support'),
@@ -150,35 +172,49 @@ class AccountPage extends StatelessWidget {
                         showDivider: false,
                         onTap: () => actions.shareApp(context),
                       ),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(16.w, 24.h, 16.w, 0),
-                        child: SizedBox(
-                          height: 44.h,
-                          child: OutlinedButton(
-                            key: const ValueKey('logout'),
-                            onPressed: () async {
-                              final sure = await showConfirmDialog(
-                                context,
-                                title: t('logout_title'),
-                                message: t('logout_message'),
-                                confirmLabel: t('logout'),
-                                cancelLabel: t('logout_cancel'),
-                              );
-                              if (sure) await cubit.logout();
-                            },
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.white,
-                              foregroundColor: AppColors.error,
-                              side: const BorderSide(color: AppColors.border),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(4.r),
-                              ),
-                              textStyle: AppTextStyles.textMdRegular,
+                      if (isGuest)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(16.w, 24.h, 16.w, 0),
+                          child: AppButton(
+                            key: const ValueKey('account-login'),
+                            label: 'auth.guest.login_or_register'.tr(
+                              context: context,
                             ),
-                            child: Text(t('logout')),
+                            onPressed: () => Navigator.of(
+                              context,
+                            ).pushNamed(AppRoutes.login),
+                          ),
+                        )
+                      else
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(16.w, 24.h, 16.w, 0),
+                          child: SizedBox(
+                            height: 44.h,
+                            child: OutlinedButton(
+                              key: const ValueKey('logout'),
+                              onPressed: () async {
+                                final sure = await showConfirmDialog(
+                                  context,
+                                  title: t('logout_title'),
+                                  message: t('logout_message'),
+                                  confirmLabel: t('logout'),
+                                  cancelLabel: t('logout_cancel'),
+                                );
+                                if (sure) await cubit.logout();
+                              },
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppColors.white,
+                                foregroundColor: AppColors.error,
+                                side: const BorderSide(color: AppColors.border),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(4.r),
+                                ),
+                                textStyle: AppTextStyles.textMdRegular,
+                              ),
+                              child: Text(t('logout')),
+                            ),
                           ),
                         ),
-                      ),
                       _VersionText(read: actions.readVersion),
                     ],
                   ),

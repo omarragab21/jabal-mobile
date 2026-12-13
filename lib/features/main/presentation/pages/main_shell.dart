@@ -12,9 +12,14 @@ import '../widgets/app_bottom_nav_bar.dart';
 /// [pages] has one widget per [MainTab], in enum order. They live in an
 /// [IndexedStack] so every tab keeps its state when you switch.
 class MainShell extends StatelessWidget {
-  const MainShell({super.key, required this.pages}) : assert(pages.length == 5);
+  const MainShell({super.key, required this.pages, this.canOpenTab})
+    : assert(pages.length == 5);
 
   final List<Widget> pages;
+
+  /// Asked before a tab opens; false keeps the current one (a guest tapping
+  /// "my orders" gets the "log in first" dialog instead).
+  final Future<bool> Function(BuildContext context, MainTab tab)? canOpenTab;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +30,12 @@ class MainShell extends StatelessWidget {
         body: IndexedStack(index: state.tab.index, children: pages),
         bottomNavigationBar: AppBottomNavBar(
           currentIndex: state.tab.index,
-          onTap: (i) => cubit.select(MainTab.values[i]),
+          onTap: (i) async {
+            final tab = MainTab.values[i];
+            final gate = canOpenTab;
+            if (gate != null && !await gate(context, tab)) return;
+            cubit.select(tab);
+          },
           entries: [
             for (final tab in MainTab.values)
               NavBarEntry(

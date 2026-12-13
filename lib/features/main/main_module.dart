@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/router/app_routes.dart';
+import '../../core/session/sign_in_guard.dart';
 import '../account/account_module.dart';
 import '../address/address_module.dart';
 import '../cart/cart_module.dart';
@@ -32,6 +33,7 @@ class MainModule {
     required this.checkout,
     required this.search,
     this.onMainReady,
+    this.guard,
   });
 
   final HomeModule home;
@@ -43,6 +45,15 @@ class MainModule {
   final CheckoutModule checkout;
   final SearchModule search;
   final VoidCallback? onMainReady;
+
+  /// Guest browsing; null lets everything through.
+  final SignInGuard? guard;
+
+  bool get _isGuest => guard?.isGuest ?? false;
+
+  /// True when signed in; for a guest, the "log in first" dialog and false.
+  Future<bool> _allowed(BuildContext context) =>
+      guard?.require(context) ?? Future.value(true);
 
   final StreamController<MainTab> _tabRequests =
       StreamController<MainTab>.broadcast();
@@ -77,9 +88,14 @@ class MainModule {
         void openSearch() => search.open(context, onOpenProduct: openProduct);
         void openCategories() =>
             context.read<MainCubit>().select(MainTab.categories);
+        // A guest has no orders: nothing is asked of the server for them.
+        // Signing in rebuilds this page, so it is read once here.
+        final guest = _isGuest;
         return _MainReadyHook(
           onReady: onMainReady,
           child: MainShell(
+            canOpenTab: (ctx, tab) async =>
+                tab != MainTab.orders || await _allowed(ctx),
             pages: [
               home.page(
                 deliveryHeaderBuilder: address.header,
@@ -98,7 +114,7 @@ class MainModule {
                 ),
                 onOpenProduct: openProduct,
                 onOpenSearch: openSearch,
-                belowBanner: orders.activeOrders(),
+                belowBanner: guest ? null : orders.activeOrders(),
                 onRefresh: orders.refresh,
               ),
               categories.page(
@@ -121,13 +137,18 @@ class MainModule {
                     cartQuantity: item.quantity,
                   ),
                 ),
-                onCheckout: (ctx) =>
-                    checkout.open(ctx, onBackHome: openHomeTab),
+                onCheckout: (ctx) async {
+                  if (!await _allowed(ctx) || !ctx.mounted) return;
+                  checkout.open(ctx, onBackHome: openHomeTab);
+                },
               ),
-              orders.page(
-                onDiscoverProducts: () =>
-                    context.read<MainCubit>().select(MainTab.home),
-              ),
+              if (guest)
+                const SizedBox.shrink()
+              else
+                orders.page(
+                  onDiscoverProducts: () =>
+                      context.read<MainCubit>().select(MainTab.home),
+                ),
               account.page(),
             ],
           ),

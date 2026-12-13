@@ -76,6 +76,14 @@
       "title": "Can't complete login",
       "message": "Login isn't available for this account right now.",
       "contact_support": "Contact support"
+    },
+    "guest": {
+      "continue_as_guest": "Continue as guest",
+      "required_title": "Log in first",
+      "required_message": "This needs an account. Log in or create a new account to continue.",
+      "not_now": "Not now",
+      "login_or_register": "Log in / Create account",
+      "guest_name": "Guest"
     }
   },
   "validation": {

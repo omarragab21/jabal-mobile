@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/session/sign_in_guard.dart';
 import '../address/address_module.dart';
 import '../auth/domain/usecases/get_current_session.dart';
 import '../auth/domain/usecases/logout.dart';
@@ -23,6 +24,7 @@ class AccountModule {
     required this.legal,
     required this.settings,
     required this.openFavorites,
+    this.guard,
   }) : _getCurrentSession = getCurrentSession,
        _logout = logout;
 
@@ -37,9 +39,14 @@ class AccountModule {
   /// The products the customer hearted (a page of the home feature).
   final Future<void> Function(BuildContext context) openFavorites;
 
+  /// Guest browsing; null lets everything through.
+  final SignInGuard? guard;
+
   Widget page() => BlocProvider(
     create: (_) => AccountCubit(_getCurrentSession, _logout)..load(),
     child: AccountPage(
+      isGuest: guard?.isGuest ?? false,
+      requireSignIn: guard?.require,
       actions: AccountActions(
         openPersonalInfo: profile.openPersonalInfo,
         openAddresses: address.openAddresses,
