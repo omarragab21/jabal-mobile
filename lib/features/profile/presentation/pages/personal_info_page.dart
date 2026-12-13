@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../../core/appearance/app_loader.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_sub_page.dart';
@@ -61,9 +62,7 @@ class PersonalInfoPage extends StatelessWidget {
                             ),
                           ],
                         )
-                      : const CircularProgressIndicator(
-                          color: AppColors.primary,
-                        ),
+                      : const AppLoader(),
                 )
               : RefreshIndicator(
                   color: AppColors.primary,

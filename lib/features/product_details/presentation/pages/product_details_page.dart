@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../../core/appearance/app_currency.dart';
 import '../../../../core/images/app_image_cache.dart';
 import '../../../../core/sharing/share_flow.dart';
 import '../../../../core/sharing/share_sheet.dart';
@@ -216,7 +217,10 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                       ? _t('out_of_stock')
                       : _t(cubit.args.isUpdate ? 'update' : 'add_to_cart'),
                   total: product.inStock
-                      ? '${state.total.toStringAsFixed(2)} ${'home.currency'.tr(context: context)}'
+                      ? AppCurrency.format(
+                          context,
+                          state.total.toStringAsFixed(2),
+                        )
                       : null,
                   onPressed: product.inStock && !state.submitting
                       ? () => _submit(cubit)
@@ -415,8 +419,7 @@ class _Info extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = 'home.currency'.tr(context: context);
-    String money(double v) => '${v.toStringAsFixed(2)} $currency';
+    String money(double v) => AppCurrency.format(context, v.toStringAsFixed(2));
     final old = product.oldPrice;
     final choices = product.variantChoices;
     return Padding(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -36,7 +37,7 @@ class FirebaseSocialTokenDataSource implements SocialTokenDataSource {
       if (token == null) throw const UnknownException();
       return token;
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      if (isGoogleCancel(e)) return null;
       throw UnknownException(e.description ?? e.code.name);
     } on FirebaseAuthException catch (e) {
       if (_isCancel(e)) return null;
@@ -54,6 +55,15 @@ class FirebaseSocialTokenDataSource implements SocialTokenDataSource {
       GoogleAuthProvider.credential(idToken: account.authentication.idToken),
     );
   }
+
+  /// Android's Credential Manager reports some failures as a cancellation:
+  /// an app whose SHA-1 is not registered in Firebase gets "[16] Account
+  /// reauth failed" after the account is picked. Those carry a bracketed
+  /// status code; closing the sheet does not. Only the latter is silent.
+  @visibleForTesting
+  static bool isGoogleCancel(GoogleSignInException e) =>
+      e.code == GoogleSignInExceptionCode.canceled &&
+      !RegExp(r'\[\d+\]').hasMatch(e.description ?? '');
 
   /// Closing Apple's sheet is reported under several codes; 1001 is
   /// `ASAuthorizationError.canceled`.

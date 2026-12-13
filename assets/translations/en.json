@@ -69,7 +69,8 @@
       "network": "Check your internet connection",
       "unknown": "Something went wrong, please try again",
       "email_taken": "This email is already registered",
-      "session_expired": "Your session ended. Please sign in again"
+      "session_expired": "Your session ended. Please sign in again",
+      "social_failed": "Could not sign in with this account. Try again or sign in with your email"
     },
     "blocked": {
       "title": "Can't complete login",
@@ -161,8 +162,12 @@
   },
   "account": {
     "logout": "Log out",
+    "logout_title": "Log out",
+    "logout_message": "Do you want to log out of your account?",
+    "logout_cancel": "Cancel",
     "personal_info": "Personal information",
     "addresses": "Delivery addresses",
+    "favorites": "Favorites",
     "payment_cards": "Payment cards",
     "support": "Support and assistance",
     "policies": "Policies",
@@ -184,6 +189,7 @@
     "brands_error": "Couldn't load the brands",
     "brands_empty": "No brands yet",
     "empty_brand": "No products for this brand",
+    "empty_favorites": "You have no favorite products yet",
     "see_all": "See all",
     "currency": "JOD",
     "error": "Could not load the home page",
@@ -455,6 +461,7 @@
     "increase": "Increase quantity"
   },
   "checkout": {
+    "title": "Checkout",
     "item_note": "Note: {note}",
     "delivery_address": "Delivery address",
     "choose_address": "Choose a delivery address",

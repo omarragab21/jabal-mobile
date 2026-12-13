@@ -97,10 +97,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 32.5.w),
                   child: AppButton(
+                    // Green on every page: the light grey variant read as a
+                    // disabled button.
                     label: state.currentPage.buttonKey.tr(context: context),
-                    variant: state.isLastPage
-                        ? AppButtonVariant.primary
-                        : AppButtonVariant.secondary,
                     onPressed: cubit.next,
                   ),
                 ),

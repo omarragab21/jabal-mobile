@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../appearance/appearance_scope.dart';
 import '../theme/app_colors.dart';
 
 /// Sweeps a soft highlight across [child] (use [ShimmerBox]es as children).
@@ -15,6 +16,7 @@ class Shimmer extends StatefulWidget {
   @visibleForTesting
   static bool animate = true;
 
+  /// The built-in colours (the dashboard can change them).
   static const Color base = AppColors.neutral200;
   static const Color highlight = Color(0xFFF6F7F9);
 
@@ -50,6 +52,13 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    // The colours the dashboard set (Mobile settings > Loading screen).
+    final look = AppearanceScope.of(context);
+    final colors = [
+      look.skeletonBase,
+      look.skeletonHighlight,
+      look.skeletonBase,
+    ];
     return ExcludeSemantics(
       child: RepaintBoundary(
         child: AnimatedBuilder(
@@ -62,7 +71,7 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
               // direction.
               final t = (rtl ? 1 - _c.value : _c.value) * 3 - 1;
               return LinearGradient(
-                colors: const [Shimmer.base, Shimmer.highlight, Shimmer.base],
+                colors: colors,
                 stops: const [0.35, 0.5, 0.65],
                 begin: Alignment(-1 + t * 2, -0.3),
                 end: Alignment(1 + t * 2, 0.3),

@@ -13,4 +13,7 @@ abstract final class StorageKeys {
   static const String pushTopic = 'push_topic';
   static const String addresses = 'delivery_addresses';
   static const String deliverySelection = 'delivery_selection';
+
+  /// The dashboard's mobile settings from the last launch (JSON).
+  static const String appearance = 'app_appearance';
 }

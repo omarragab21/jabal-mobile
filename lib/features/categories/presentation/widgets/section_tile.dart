@@ -5,7 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_network_image.dart';
 
-/// A section card: its photo under a 30% dark veil with the name on top.
+/// A section card: its photo under a dark veil with the name on top.
 /// 160 x 110 in the design; it fills the width its parent gives it.
 class SectionTile extends StatelessWidget {
   const SectionTile({
@@ -41,7 +41,17 @@ class SectionTile extends StatelessWidget {
                     url: imageUrl,
                     placeholderColor: AppColors.neutral200,
                   ),
-                  const ColoredBox(color: Color(0x4D161616)),
+                  // Darker behind the name (top) than below it, so white
+                  // text stays readable on light photos.
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xA6161616), Color(0x33161616)],
+                      ),
+                    ),
+                  ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(13.w, 12.h, 13.w, 12.h),
                     child: Align(
@@ -52,6 +62,9 @@ class SectionTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.textMdBold.copyWith(
                           color: AppColors.white,
+                          shadows: const [
+                            Shadow(color: Color(0x80000000), blurRadius: 4),
+                          ],
                         ),
                       ),
                     ),

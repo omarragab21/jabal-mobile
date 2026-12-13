@@ -114,7 +114,7 @@ void main() {
       ),
     );
 
-    testWidgets('name on top at the start edge, over a 30% veil; 160 x 110', (
+    testWidgets('name on top at the start edge, over a dark veil; 160 x 110', (
       tester,
     ) async {
       var taps = 0;
@@ -138,15 +138,24 @@ void main() {
         } else {
           expect(text.left - tile.left, closeTo(13.w, 1));
         }
-        final veil = tester.widget<ColoredBox>(
+        // darker behind the name (top) than at the bottom
+        final veil = tester.widget<DecoratedBox>(
           find
               .descendant(
                 of: find.byType(SectionTile),
-                matching: find.byType(ColoredBox),
+                matching: find.byWidgetPredicate(
+                  (w) =>
+                      w is DecoratedBox &&
+                      (w.decoration as BoxDecoration?)?.gradient != null,
+                ),
               )
               .last,
         );
-        expect(veil.color.a, closeTo(0.3, 0.01));
+        final colors =
+            ((veil.decoration as BoxDecoration).gradient! as LinearGradient)
+                .colors;
+        expect(colors.first.a, greaterThan(0.6));
+        expect(colors.first.a, greaterThan(colors.last.a));
         expect(find.byType(Image), findsOneWidget);
       }
       await tester.tap(find.byType(SectionTile));

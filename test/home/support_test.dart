@@ -149,7 +149,7 @@ void main() {
     testWidgets('ask a beauty specialist has its own message', (tester) async {
       final opener = RecordingLinkOpener();
       await pumpApp(tester, _session, linkOpener: opener);
-      await _tapCard(tester, 'اسأل اخصائي التجميل');
+      await _tapCard(tester, 'اسأل أخصائي التجميل');
       expect(opener.opened.single.path, '/966500000000');
       expect(
         opener.opened.single.queryParameters['text'],

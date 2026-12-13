@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/appearance/app_loader.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/presentation/auth_messages.dart';
@@ -92,9 +93,10 @@ class _PromoCodeContentState extends State<PromoCodeContent> {
                       ? SizedBox(
                           width: 18.r,
                           height: 18.r,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
+                          child: AppLoader(
+                            size: 18,
                             color: AppColors.white,
+                            track: AppColors.white.withValues(alpha: 0.3),
                           ),
                         )
                       : Text(

@@ -222,6 +222,8 @@ void main() {
       ]);
 
       final router = buildAppRouter(
+        // No real request for the dashboard's mobile settings in tests.
+        fetchAppearance: () async => const {'data': {}},
         storage,
         authRemote: FakeAuthRemote(account),
         profileRemote: FakeProfileRemote(account),

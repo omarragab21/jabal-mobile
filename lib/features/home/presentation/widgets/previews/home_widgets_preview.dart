@@ -152,7 +152,7 @@ Widget banners() => const BannerCarousel(
 )
 Widget askArabic() => const AskCardsRow(
   pharmacistLabel: 'اسأل الصيدلي',
-  beauticianLabel: 'اسأل اخصائي التجميل',
+  beauticianLabel: 'اسأل أخصائي التجميل',
 );
 
 @Preview(

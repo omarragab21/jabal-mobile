@@ -69,6 +69,7 @@ Future<void> pumpApp(
   FakeOrdersRemote? orders,
   ProductDetailsRemoteDataSource? productRemote,
   NotificationsRepository? notificationsRepository,
+  Map<String, Object?> mobileSettings = const {},
 }) async {
   final signedIn = account ?? FakeAccount();
   tester.view.physicalSize = size;
@@ -84,6 +85,8 @@ Future<void> pumpApp(
       assetLoader: const FileAssetLoader(),
       child: MyApp(
         router: buildAppRouter(
+          // The dashboard's mobile settings, without a real request.
+          fetchAppearance: () async => {'data': mobileSettings},
           storage,
           authRemote: FakeAuthRemote(signedIn),
           profileRemote: FakeProfileRemote(signedIn),

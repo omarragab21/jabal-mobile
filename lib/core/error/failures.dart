@@ -32,6 +32,12 @@ sealed class Failure extends Equatable {
   };
 }
 
+/// Google or Apple could not hand over an account (the provider failed,
+/// not the customer closing its sheet).
+class SocialSignInFailure extends Failure {
+  const SocialSignInFailure([super.message = 'Social sign-in failed']);
+}
+
 class NetworkFailure extends Failure {
   const NetworkFailure([super.message = 'Check your internet connection']);
 }

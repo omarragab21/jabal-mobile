@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_confirm_dialog.dart';
 import '../../../../core/widgets/app_menu_row.dart';
 import '../../../../core/widgets/app_page_header.dart';
 import '../cubit/account_cubit.dart';
@@ -18,6 +19,7 @@ class AccountActions {
   const AccountActions({
     required this.openPersonalInfo,
     required this.openAddresses,
+    required this.openFavorites,
     required this.openSupport,
     required this.openPolicies,
     required this.openCommunity,
@@ -29,6 +31,7 @@ class AccountActions {
 
   final Future<void> Function(BuildContext context) openPersonalInfo;
   final Future<void> Function(BuildContext context) openAddresses;
+  final Future<void> Function(BuildContext context) openFavorites;
   final Future<void> Function(BuildContext context) openSupport;
   final Future<void> Function(BuildContext context) openPolicies;
   final Future<void> Function(BuildContext context) openCommunity;
@@ -111,6 +114,12 @@ class AccountPage extends StatelessWidget {
                         onTap: () => open(actions.openAddresses),
                       ),
                       AppMenuRow(
+                        key: const ValueKey('menu-favorites'),
+                        leading: const Icon(Icons.favorite_border, size: 24),
+                        label: t('favorites'),
+                        onTap: () => open(actions.openFavorites),
+                      ),
+                      AppMenuRow(
                         key: const ValueKey('menu-support'),
                         iconAsset: 'assets/icons/account/support.svg',
                         label: t('support'),
@@ -147,7 +156,16 @@ class AccountPage extends StatelessWidget {
                           height: 44.h,
                           child: OutlinedButton(
                             key: const ValueKey('logout'),
-                            onPressed: cubit.logout,
+                            onPressed: () async {
+                              final sure = await showConfirmDialog(
+                                context,
+                                title: t('logout_title'),
+                                message: t('logout_message'),
+                                confirmLabel: t('logout'),
+                                cancelLabel: t('logout_cancel'),
+                              );
+                              if (sure) await cubit.logout();
+                            },
                             style: OutlinedButton.styleFrom(
                               backgroundColor: AppColors.white,
                               foregroundColor: AppColors.error,

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/social_provider.dart';
 import '../../domain/usecases/login.dart';
 import '../../domain/usecases/social_login.dart';
@@ -58,8 +59,15 @@ class LoginCubit extends Cubit<LoginState> {
           status: session == null ? LoginStatus.idle : LoginStatus.success,
         ),
       ),
-      failure: (f) =>
-          emit(state.copyWith(status: LoginStatus.failure, failure: () => f)),
+      // A provider error would otherwise read as the generic "something
+      // went wrong"; the customer should know to try the email form.
+      failure: (f) => emit(
+        state.copyWith(
+          status: LoginStatus.failure,
+          failure: () =>
+              f is UnknownFailure ? SocialSignInFailure(f.message) : f,
+        ),
+      ),
     );
   }
 

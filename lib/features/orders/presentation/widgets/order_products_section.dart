@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/appearance/app_currency.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_network_image.dart';
@@ -39,7 +40,6 @@ class _ProductRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = 'orders.currency'.tr(context: context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -91,14 +91,20 @@ class _ProductRow extends StatelessWidget {
                 spacing: 8.w,
                 children: [
                   Text(
-                    '${OrdersFormatters.amount(item.price)} $currency',
+                    AppCurrency.format(
+                      context,
+                      OrdersFormatters.amount(item.price),
+                    ),
                     style: AppTextStyles.textMdBold.copyWith(
                       color: AppColors.primary,
                     ),
                   ),
                   if (item.hasDiscount)
                     Text(
-                      '${OrdersFormatters.amount(item.originalPrice!)} $currency',
+                      AppCurrency.format(
+                        context,
+                        OrdersFormatters.amount(item.originalPrice!),
+                      ),
                       style: AppTextStyles.textSmRegular.copyWith(
                         color: AppColors.textSecondary,
                         decoration: TextDecoration.lineThrough,

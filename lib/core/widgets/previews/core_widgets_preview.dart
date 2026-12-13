@@ -25,12 +25,12 @@ Widget appButtonDisabled() =>
 
 @Preview(group: 'Core / Text field', name: 'Empty (AR)', wrapper: rtlWrapper)
 Widget textFieldEmpty() =>
-    const AppTextField(label: 'الاسم الكامل', hint: 'أكتب هنا ...');
+    const AppTextField(label: 'الاسم الكامل', hint: 'اكتب هنا...');
 
 @Preview(group: 'Core / Text field', name: 'Error (AR)', wrapper: rtlWrapper)
 Widget textFieldError() => const AppTextField(
-  label: 'البريد الالكتروني',
-  hint: 'أكتب هنا ...',
+  label: 'البريد الإلكتروني',
+  hint: 'اكتب هنا...',
   errorText: 'البريد الإلكتروني غير صالح',
 );
 

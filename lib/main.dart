@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'core/appearance/appearance_controller.dart';
+import 'core/appearance/appearance_scope.dart';
 import 'core/images/app_image_cache.dart';
 import 'core/localization/app_localization.dart';
 import 'core/localization/locale_service.dart';
@@ -103,17 +105,20 @@ class MyApp extends StatelessWidget {
         designSize: const Size(375, 812),
         minTextAdapt: true,
         splitScreenMode: true,
-        builder: (context, _) => MaterialApp(
-          title: 'Dr Jabal',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          localizationsDelegates: context.localizationDelegates,
-          supportedLocales: context.supportedLocales,
-          locale: context.locale,
-          navigatorKey: router.navigatorKey,
-          scaffoldMessengerKey: router.messengerKey,
-          initialRoute: AppRoutes.splash,
-          onGenerateRoute: router.onGenerateRoute,
+        builder: (context, _) => AppearanceScope(
+          controller: router.appearance,
+          child: MaterialApp(
+            title: 'Dr Jabal',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            localizationsDelegates: context.localizationDelegates,
+            supportedLocales: context.supportedLocales,
+            locale: context.locale,
+            navigatorKey: router.navigatorKey,
+            scaffoldMessengerKey: router.messengerKey,
+            initialRoute: AppRoutes.splash,
+            onGenerateRoute: router.onGenerateRoute,
+          ),
         ),
       ),
     );
@@ -145,6 +150,7 @@ AppRouter buildAppRouter(
   DeviceLocationDataSource? deviceLocation,
   MapCanvasBuilder? mapBuilder,
   NotificationsRepository? notificationsRepository,
+  Future<Object?> Function()? fetchAppearance,
   bool animations = true,
 }) {
   late final AuthModule auth;
@@ -174,6 +180,15 @@ AppRouter buildAppRouter(
         onSessionExpired: onSessionExpired,
         languageCode: languageCode,
       );
+
+  // Mobile settings from the dashboard (splash, loading indicator, currency).
+  final appearance = AppearanceController(
+    storage,
+    fetch: fetchAppearance ?? () => client.get('/v1/mobile/settings'),
+    prefetchImage: fetchAppearance == null
+        ? (url) => AppImageCacheManager.instance.getSingleFile(url)
+        : null,
+  );
 
   auth = AuthModule(
     storage,
@@ -269,7 +284,8 @@ AppRouter buildAppRouter(
   );
   router = AppRouter(
     productDetails: productDetails,
-    onboarding: OnboardingModule(storage),
+    onboarding: OnboardingModule(storage, appearance: appearance),
+    appearance: appearance,
     auth: auth,
     notifications: notifications,
     main: MainModule(
@@ -296,6 +312,8 @@ AppRouter buildAppRouter(
           storage,
           onNotificationsChanged: notifications.setEnabled,
         ),
+        openFavorites: (context) =>
+            Navigator.pushNamed(context, AppRoutes.favorites),
       ),
     ),
   );

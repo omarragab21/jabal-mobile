@@ -93,6 +93,8 @@ void main() {
 
     await tester.tap(find.widgetWithText(OutlinedButton, 'تسجيل الخروج'));
     await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'تسجيل الخروج'));
+    await settle(tester);
     expect(find.byType(AppBottomNavBar), findsNothing);
     expect(find.widgetWithText(FilledButton, 'تسجيل الدخول'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();

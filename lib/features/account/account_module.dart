@@ -22,6 +22,7 @@ class AccountModule {
     required this.support,
     required this.legal,
     required this.settings,
+    required this.openFavorites,
   }) : _getCurrentSession = getCurrentSession,
        _logout = logout;
 
@@ -33,12 +34,16 @@ class AccountModule {
   final LegalModule legal;
   final SettingsModule settings;
 
+  /// The products the customer hearted (a page of the home feature).
+  final Future<void> Function(BuildContext context) openFavorites;
+
   Widget page() => BlocProvider(
     create: (_) => AccountCubit(_getCurrentSession, _logout)..load(),
     child: AccountPage(
       actions: AccountActions(
         openPersonalInfo: profile.openPersonalInfo,
         openAddresses: address.openAddresses,
+        openFavorites: openFavorites,
         openSupport: support.openSupport,
         openPolicies: legal.openPolicies,
         openCommunity: support.openCommunity,

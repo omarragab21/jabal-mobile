@@ -42,6 +42,7 @@ abstract final class AuthMessages {
     EmailAlreadyRegisteredFailure() => 'auth.errors.email_taken',
     PhoneAlreadyRegisteredFailure() => 'auth.errors.phone_taken',
     NetworkFailure() => 'auth.errors.network',
+    SocialSignInFailure() => 'auth.errors.social_failed',
     _ => 'auth.errors.unknown',
   };
 }

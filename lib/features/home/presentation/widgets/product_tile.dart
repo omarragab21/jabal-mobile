@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/appearance/app_currency.dart';
+import '../../../../core/appearance/appearance_scope.dart';
 import '../../domain/entities/product.dart';
 import '../cubit/favorites_cubit.dart';
 import 'product_card.dart';
@@ -34,7 +36,8 @@ class ProductTile extends StatelessWidget {
       selector: (ids) => ids.contains(product.id),
       builder: (context, favorite) => ProductCard(
         product: product,
-        currency: 'home.currency'.tr(context: context),
+        currency: AppCurrency.symbol(context),
+        currencyBefore: AppearanceScope.of(context).currencyBefore,
         addToCartLabel: 'home.add_to_cart'.tr(context: context),
         favoriteLabel: (favorite ? 'home.remove_favorite' : 'home.add_favorite')
             .tr(context: context),

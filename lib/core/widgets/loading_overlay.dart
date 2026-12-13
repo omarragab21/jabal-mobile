@@ -1,77 +1,53 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../theme/app_colors.dart';
+import '../appearance/app_appearance.dart';
+import '../appearance/app_loader.dart';
+import '../appearance/appearance_scope.dart';
+import '../theme/app_text_styles.dart';
 
-/// Full-screen dim layer (70% #161616) with the design's 44pt spinner.
+/// Full-screen dim layer with the loading indicator, both as the dashboard
+/// set them (Mobile settings > Loading screen; by default 70% #161616 and the
+/// design's 44pt green arc). [label] wins over the dashboard's text.
 class LoadingOverlay extends StatelessWidget {
-  const LoadingOverlay({super.key});
+  const LoadingOverlay({super.key, this.label});
+
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
+    final look = AppearanceScope.of(context);
+    final code = Localizations.maybeLocaleOf(context)?.languageCode ?? 'ar';
+    final text = label ?? AppAppearance.textIn(look.loaderText, code);
     return ColoredBox(
-      color: AppColors.overlay.withValues(alpha: 0.7),
-      child: const Center(child: AppSpinner()),
-    );
-  }
-}
-
-/// Light track with a rotating green arc.
-class AppSpinner extends StatefulWidget {
-  const AppSpinner({super.key});
-
-  @override
-  State<AppSpinner> createState() => _AppSpinnerState();
-}
-
-class _AppSpinnerState extends State<AppSpinner>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return RotationTransition(
-      turns: _c,
-      child: CustomPaint(
-        size: Size.square(44.r),
-        painter: _SpinnerPainter(strokeWidth: 4.r),
+      color: look.overlayColor.withValues(alpha: look.overlayOpacity),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppSpinner(),
+            if (text != null) ...[
+              SizedBox(height: 16.h),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.textLgBold.copyWith(color: Colors.white),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _SpinnerPainter extends CustomPainter {
-  const _SpinnerPainter({required this.strokeWidth});
-  final double strokeWidth;
+/// The loading indicator in the dashboard's shape, colours and size.
+class AppSpinner extends StatelessWidget {
+  const AppSpinner({super.key});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final arcRect = rect.deflate(strokeWidth / 2);
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..color = const Color(0xFFF2F4F7);
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round
-      ..color = AppColors.success;
-    canvas.drawArc(arcRect, 0, 2 * math.pi, false, track);
-    canvas.drawArc(arcRect, -math.pi / 2, math.pi / 2, false, arc);
-  }
-
-  @override
-  bool shouldRepaint(_SpinnerPainter old) => old.strokeWidth != strokeWidth;
+  Widget build(BuildContext context) => const AppLoader();
 }

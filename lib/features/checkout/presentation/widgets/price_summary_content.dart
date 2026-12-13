@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/appearance/app_currency.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/checkout_entities.dart';
@@ -38,8 +39,7 @@ class PriceSummaryContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String t(String key) => 'checkout.$key'.tr(context: context);
-    final currency = 'home.currency'.tr(context: context);
-    String money(double v) => '${v.toStringAsFixed(2)} $currency';
+    String money(double v) => AppCurrency.format(context, v.toStringAsFixed(2));
     return Column(
       children: [
         _Row(label: t('subtotal'), value: money(pricing.subtotal)),
@@ -128,6 +128,33 @@ class _Row extends StatelessWidget {
           Text(value, style: style),
         ],
       ),
+    );
+  }
+}
+
+/// The amount to pay, pinned above "confirm order" so it is read without
+/// scrolling to the payment summary.
+class CheckoutTotalBar extends StatelessWidget {
+  const CheckoutTotalBar({super.key, required this.pricing});
+
+  final CheckoutPricing pricing;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppTextStyles.textLgBold.copyWith(
+      color: AppColors.textDefault,
+    );
+    return Row(
+      key: const ValueKey('checkout-total-bar'),
+      children: [
+        Expanded(
+          child: Text('checkout.total'.tr(context: context), style: style),
+        ),
+        Text(
+          AppCurrency.format(context, pricing.total.toStringAsFixed(2)),
+          style: style,
+        ),
+      ],
     );
   }
 }

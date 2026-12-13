@@ -190,6 +190,21 @@ void main() {
     await tester.tap(find.text('المتابعة لإتمام الطلب'));
     await tester.pumpAndSettle();
 
+    // Titled as the checkout, not the cart; the amount to pay is in sight
+    // above "confirm order" without scrolling.
+    expect(find.text('إتمام الطلب'), findsOneWidget);
+    final bar = find.byKey(const ValueKey('checkout-total-bar'));
+    expect(
+      find.descendant(of: bar, matching: find.text('15.00 د.أ')),
+      findsOneWidget,
+    );
+    expect(
+      tester.getBottomLeft(bar).dy,
+      lessThanOrEqualTo(
+        tester.getTopLeft(find.byKey(const ValueKey('confirm-order'))).dy,
+      ),
+    );
+
     // The delivery address comes from the saved ones.
     expect(find.text('عنوان التوصيل'), findsOneWidget);
     expect(find.text('البيت'), findsOneWidget);

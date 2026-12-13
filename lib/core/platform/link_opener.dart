@@ -14,7 +14,17 @@ class UrlLauncherLinkOpener implements LinkOpener {
   @override
   Future<bool> open(Uri uri) async {
     try {
-      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return true;
+      }
+    } on Object {
+      // Falls through to the default handler below.
+    }
+    // No app took it (some Android builds refuse a web link with no browser
+    // or WhatsApp to hand it to): let the platform decide, which may be an
+    // in-app browser.
+    try {
+      return await launchUrl(uri);
     } on Object {
       return false;
     }

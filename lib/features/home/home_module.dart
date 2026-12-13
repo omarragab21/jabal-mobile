@@ -1,12 +1,15 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/platform/link_opener.dart';
+import '../../core/utils/result.dart';
 import '../cart/domain/usecases/add_to_cart.dart';
 import '../cart/domain/usecases/watch_cart_count.dart';
 import 'data/datasources/home_remote_data_source.dart';
 import 'data/datasources/wishlist_remote_data_source.dart';
 import 'data/repositories/home_repository_impl.dart';
+import 'domain/entities/category_page_data.dart';
 import 'domain/entities/product_category.dart';
 import 'domain/repositories/home_repository.dart';
 import 'domain/usecases/contact_support.dart';
@@ -120,6 +123,49 @@ class HomeModule {
     ],
     child: CategoryPage(onOpenCart: onOpenCart, onOpenProduct: onOpenProduct),
   );
+
+  /// The products the customer hearted, as a category page without chips.
+  /// The list is read again on open; un-hearting keeps a product on screen
+  /// until the next visit, so a slip of the finger is easy to undo.
+  Widget favoritesPage({
+    required ValueChanged<BuildContext> onOpenCart,
+    ProductOpener? onOpenProduct,
+  }) => MultiBlocProvider(
+    providers: [
+      BlocProvider.value(value: _favorites),
+      BlocProvider(
+        create: (_) => CategoryCubit(
+          categoryId: 0,
+          getCategoryPage: (_, languageCode) => _favoritesPage(languageCode),
+          addToCart: _addToCart,
+          watchCartCount: _watchCartCount,
+        ),
+      ),
+    ],
+    child: CategoryPage(
+      onOpenCart: onOpenCart,
+      onOpenProduct: onOpenProduct,
+      emptyTextKey: 'empty_favorites',
+    ),
+  );
+
+  Future<Result<CategoryPageData>> _favoritesPage(String languageCode) async {
+    await _favorites.load();
+    final ids = _favorites.state;
+    final all = await _repository.searchProducts('', languageCode);
+    return all.when(
+      success: (products) => Success(
+        CategoryPageData(
+          category: ProductCategory(id: 0, name: 'account.favorites'.tr()),
+          products: [
+            for (final product in products)
+              if (product.isActive && ids.contains(product.id)) product,
+          ],
+        ),
+      ),
+      failure: Err.new,
+    );
+  }
 
   /// Every brand as a grid of logos.
   Widget brandsPage({

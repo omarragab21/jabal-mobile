@@ -11,15 +11,19 @@ class CheckoutSection extends StatelessWidget {
     required this.title,
     required this.child,
     this.divider = true,
+    this.onTap,
   });
 
   final String title;
   final Widget child;
   final bool divider;
 
+  /// Makes the whole block (title and content) one tap target.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -36,5 +40,7 @@ class CheckoutSection extends StatelessWidget {
         if (divider) const Divider(height: 1, color: AppColors.cardBorder),
       ],
     );
+    final tap = onTap;
+    return tap == null ? content : InkWell(onTap: tap, child: content);
   }
 }

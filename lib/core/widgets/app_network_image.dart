@@ -33,19 +33,30 @@ class AppNetworkImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = ColoredBox(
+    // No picture, or one that cannot be loaded: a picture glyph instead of
+    // an empty box, so it reads as "no photo" and not as a broken layout.
+    final missing = ColoredBox(
+      key: const ValueKey('image-fallback'),
       color: placeholderColor,
-      child: const SizedBox.expand(),
+      child: const SizedBox.expand(
+        child: FractionallySizedBox(
+          widthFactor: 0.4,
+          heightFactor: 0.4,
+          child: FittedBox(
+            child: Icon(Icons.image_outlined, color: AppColors.border),
+          ),
+        ),
+      ),
     );
     final source = url;
-    if (source == null || source.isEmpty) return placeholder;
+    if (source == null || source.isEmpty) return missing;
     if (source.startsWith('assets/')) {
       return Image.asset(
         source,
         fit: fit,
         width: double.infinity,
         height: double.infinity,
-        errorBuilder: (_, _, _) => placeholder,
+        errorBuilder: (_, _, _) => missing,
       );
     }
     return LayoutBuilder(
@@ -74,7 +85,7 @@ class AppNetworkImage extends StatelessWidget {
             placeholder: (_, _) => const Shimmer(
               child: SizedBox.expand(child: ColoredBox(color: AppColors.white)),
             ),
-            errorWidget: (_, _, _) => placeholder,
+            errorWidget: (_, _, _) => missing,
           ),
         );
       },

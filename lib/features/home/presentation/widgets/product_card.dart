@@ -18,6 +18,7 @@ class ProductCard extends StatelessWidget {
     super.key,
     required this.product,
     required this.currency,
+    this.currencyBefore = false,
     required this.addToCartLabel,
     required this.favoriteLabel,
     this.isFavorite = false,
@@ -30,6 +31,9 @@ class ProductCard extends StatelessWidget {
 
   /// `د.أ` / `JOD`
   final String currency;
+
+  /// The symbol goes before the number (Mobile settings > Currency).
+  final bool currencyBefore;
   final String addToCartLabel;
 
   /// Accessibility label of the heart button.
@@ -39,7 +43,9 @@ class ProductCard extends StatelessWidget {
   final VoidCallback? onFavorite;
   final VoidCallback? onAddToCart;
 
-  String _money(double amount) => '${formatPrice(amount)} $currency';
+  String _money(double amount) => currencyBefore
+      ? '$currency ${formatPrice(amount)}'
+      : '${formatPrice(amount)} $currency';
 
   @override
   Widget build(BuildContext context) {

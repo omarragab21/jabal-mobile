@@ -47,7 +47,13 @@ class ActiveOrderCard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: 8.w),
-                  Flexible(child: _StatusBadge(order: order)),
+                  // The status is read in full and the store name gives way;
+                  // on a very narrow card the status shrinks a little
+                  // rather than being cut.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: 190.w),
+                    child: _StatusBadge(order: order),
+                  ),
                 ],
               ),
               SizedBox(height: 8.h),
@@ -110,7 +116,7 @@ class _StatusBadge extends StatelessWidget {
     final style = OrderStatusStyle.of(order.status);
     return Container(
       height: 32.h,
-      padding: EdgeInsets.symmetric(horizontal: 16.w),
+      padding: EdgeInsets.symmetric(horizontal: 12.w),
       decoration: BoxDecoration(
         color: style.background,
         borderRadius: BorderRadius.circular(9999),
@@ -128,12 +134,15 @@ class _StatusBadge extends StatelessWidget {
           ),
           SizedBox(width: 8.w),
           Flexible(
-            child: Text(
-              order.status.labelKey.tr(context: context),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.textMdRegular.copyWith(
-                color: style.foreground,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                order.status.labelKey.tr(context: context),
+                maxLines: 1,
+                softWrap: false,
+                style: AppTextStyles.textSmRegular.copyWith(
+                  color: style.foreground,
+                ),
               ),
             ),
           ),

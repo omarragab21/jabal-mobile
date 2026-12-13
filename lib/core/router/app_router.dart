@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../appearance/appearance_controller.dart';
+
 import '../../features/auth/auth_module.dart';
 import '../../features/home/domain/entities/product.dart';
 import '../../features/home/presentation/pages/category_args.dart';
@@ -18,6 +20,7 @@ class AppRouter {
     required this.main,
     required this.productDetails,
     required this.notifications,
+    required this.appearance,
   });
 
   final OnboardingModule onboarding;
@@ -25,6 +28,9 @@ class AppRouter {
   final MainModule main;
   final ProductDetailsModule productDetails;
   final NotificationsModule notifications;
+
+  /// The dashboard's mobile settings (splash, loader, currency).
+  final AppearanceController appearance;
 
   /// For what happens outside any page (the session ending, a failed
   /// favourite).
@@ -61,6 +67,10 @@ class AppRouter {
       ),
       AppRoutes.brand => main.home.brandPage(
         settings.arguments as BrandArgs,
+        onOpenCart: main.openCartTab,
+        onOpenProduct: _openProduct,
+      ),
+      AppRoutes.favorites => main.home.favoritesPage(
         onOpenCart: main.openCartTab,
         onOpenProduct: _openProduct,
       ),

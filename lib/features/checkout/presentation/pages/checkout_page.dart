@@ -115,13 +115,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
       child: BlocBuilder<CheckoutCubit, CheckoutState>(
         builder: (context, state) {
           return AppSubPage(
-            title: 'nav.cart'.tr(context: context),
+            title: _t('title'),
             backgroundColor: AppColors.backgroundBody,
             loading: state.phase == OrderPhase.submitting,
+            bottomDivider: true,
             bottom: state.status == CheckoutStatus.ready
                 ? Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // The amount to pay stays in sight above the button,
+                      // however short the screen is.
+                      CheckoutTotalBar(pricing: state.pricing),
+                      SizedBox(height: 12.h),
                       AppButton(
                         key: const ValueKey('confirm-order'),
                         label: _t('confirm_order'),
@@ -155,10 +160,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ),
               ),
               CheckoutStatus.ready => ListView(
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h),
                 children: [
                   CheckoutSection(
                     title: _t('delivery_address'),
+                    // The whole block opens the chooser, title included.
+                    onTap: () => widget.onChangeAddress(context),
                     child: Builder(
                       builder: (context) {
                         final saved = context

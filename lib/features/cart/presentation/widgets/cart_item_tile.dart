@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/appearance/app_currency.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_network_image.dart';
@@ -31,8 +32,7 @@ class CartItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final product = item.product;
-    final currency = 'home.currency'.tr(context: context);
-    String money(double v) => '${v.toStringAsFixed(2)} $currency';
+    String money(double v) => AppCurrency.format(context, v.toStringAsFixed(2));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

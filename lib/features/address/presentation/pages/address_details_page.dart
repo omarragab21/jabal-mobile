@@ -67,26 +67,34 @@ class _AddressDetailsPageState extends State<AddressDetailsPage> {
     // focus (and the keyboard) back to it.
     FocusManager.instance.primaryFocus?.unfocus();
     final language = context.locale.languageCode;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
+    // A long list (Amman's areas) gets a fixed height and builds its rows
+    // lazily: laying them all out at once made the sheet open late on
+    // low-end phones. A short one keeps its own height.
+    final long = options.length > 8;
+    final list = ListView.builder(
+      shrinkWrap: !long,
+      itemCount: options.length,
+      itemBuilder: (_, i) {
+        final place = options[i];
+        return _PlaceOption(
+          label: place.label(language),
+          selected: place.ar == selected,
+          onTap: (sheet) => Navigator.of(sheet).pop(place.ar),
+        );
+      },
+    );
     final picked = await showOptionsSheet<String>(
       context,
       title: title,
       children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+        if (long)
+          SizedBox(height: maxHeight, child: list)
+        else
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: list,
           ),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final place in options)
-                _PlaceOption(
-                  label: place.label(language),
-                  selected: place.ar == selected,
-                  onTap: (sheet) => Navigator.of(sheet).pop(place.ar),
-                ),
-            ],
-          ),
-        ),
       ],
     );
     if (picked != null) onPicked(picked);

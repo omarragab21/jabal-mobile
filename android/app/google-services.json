@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "386276406246-s7s0mbncesuf1rumlf1n0t7movi4r1dp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.bekite.drjabel",
+            "certificate_hash": "1da2819df8adb82d76eb1dd6ef1444c17ea8a9ce"
+          }
+        },
+        {
           "client_id": "386276406246-ho5o3u9353u3b77kipivq0dqg8vmpcg3.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -29,6 +37,13 @@
             {
               "client_id": "386276406246-ho5o3u9353u3b77kipivq0dqg8vmpcg3.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "386276406246-ee5u2rv41lk59n5srd54i14vo7f1naj0.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.bekite.drjabel"
+              }
             }
           ]
         }

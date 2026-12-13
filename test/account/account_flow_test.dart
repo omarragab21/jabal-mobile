@@ -161,9 +161,53 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(logout);
       await tester.pumpAndSettle();
+      // asks first
+      expect(find.text('هل تريد تسجيل الخروج من حسابك؟'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'تسجيل الخروج'));
+      await tester.pumpAndSettle();
       expect(find.byType(LoginPage), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(StorageKeys.authToken), isNull);
+    });
+
+    testWidgets('favorites lists the hearted products only', (tester) async {
+      final wishlist = FakeWishlistRemote()..ids.add(105);
+      await pumpApp(tester, _session, wishlist: wishlist);
+      await _openAccount(tester, 'حسابي');
+      await tester.tap(find.byKey(const ValueKey('menu-favorites')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppPageHeader), findsOneWidget);
+      expect(find.text('المفضلة'), findsOneWidget);
+      expect(find.text('فيتامين د3 5000 وحدة'), findsOneWidget);
+      expect(
+        find.text('فيتامين سي 1000 مجم أقراص فوارة بنكهة البرتقال'),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('favorites: nothing hearted says so', (tester) async {
+      await pumpApp(tester, _session);
+      await _openAccount(tester, 'حسابي');
+      await tester.tap(find.byKey(const ValueKey('menu-favorites')));
+      await tester.pumpAndSettle();
+      expect(find.text('لم تُضف أي منتج إلى المفضلة بعد'), findsOneWidget);
+    });
+
+    testWidgets('log out: cancel keeps the session', (tester) async {
+      await pumpApp(tester, _session);
+      await _openAccount(tester, 'حسابي');
+      final logout = find.widgetWithText(OutlinedButton, 'تسجيل الخروج');
+      await tester.ensureVisible(logout);
+      await tester.pumpAndSettle();
+      await tester.tap(logout);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إلغاء'));
+      await tester.pumpAndSettle();
+      expect(find.text('هل تريد تسجيل الخروج من حسابك؟'), findsNothing);
+      expect(find.byType(LoginPage), findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(StorageKeys.authToken), isNotNull);
     });
   });
 

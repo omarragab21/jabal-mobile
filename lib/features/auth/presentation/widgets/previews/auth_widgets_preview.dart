@@ -42,7 +42,7 @@ Widget phoneError() => PhoneField(
 
 @Preview(group: 'Auth / Password field', name: 'Arabic', wrapper: rtlWrapper)
 Widget passwordArabic() =>
-    const PasswordField(label: 'كلمة المرور', hint: 'ادخل كلمة المرور');
+    const PasswordField(label: 'كلمة المرور', hint: 'أدخل كلمة المرور');
 
 @Preview(group: 'Auth / Password field', name: 'English', wrapper: ltrWrapper)
 Widget passwordEnglish() =>

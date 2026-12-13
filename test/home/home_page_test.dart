@@ -93,7 +93,7 @@ void main() {
     expect(cards, findsNWidgets(2));
     expect(
       tester.getCenter(find.text('اسأل الصيدلي')).dx,
-      greaterThan(tester.getCenter(find.text('اسأل اخصائي التجميل')).dx),
+      greaterThan(tester.getCenter(find.text('اسأل أخصائي التجميل')).dx),
     );
 
     // categories: "all" first (rightmost), four per row

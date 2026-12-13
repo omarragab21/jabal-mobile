@@ -67,12 +67,12 @@ void main() {
     final hint = find.byType(HintTooltip);
     expect(hint, findsOneWidget);
     expect(find.text('لتجربة أفضل وعرض الصيدلية القريبة'), findsOneWidget);
-    // hangs under the line from the start edge, over the search field
+    // hangs under the line from the start edge and pushes the search field
+    // down instead of covering it
     expect(tester.getTopRight(hint).dx, closeTo(width - 16.w, 1));
-    expect(tester.getSize(hint).width, closeTo(160.w, 1));
     expect(
-      tester.getTopLeft(hint).dy,
-      lessThan(tester.getBottomLeft(find.byType(HomeSearchField)).dy),
+      tester.getBottomLeft(hint).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.byType(HomeSearchField)).dy),
     );
 
     await tester.tap(hint);

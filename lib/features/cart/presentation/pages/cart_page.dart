@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/appearance/app_currency.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -92,7 +93,6 @@ class _Filled extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String t(String key) => 'cart.$key'.tr(context: context);
-    final currency = 'home.currency'.tr(context: context);
     return Column(
       children: [
         Expanded(
@@ -174,7 +174,10 @@ class _Filled extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${cart.subtotal.toStringAsFixed(2)} $currency',
+                      AppCurrency.format(
+                        context,
+                        cart.subtotal.toStringAsFixed(2),
+                      ),
                       key: const ValueKey('cart-subtotal'),
                       style: AppTextStyles.textMdBold.copyWith(
                         color: AppColors.textDefault,

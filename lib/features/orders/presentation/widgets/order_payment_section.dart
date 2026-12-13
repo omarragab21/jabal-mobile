@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/appearance/app_currency.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/order.dart';
@@ -17,8 +18,8 @@ class OrderSummaryContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String t(String key) => 'orders.payment.$key'.tr(context: context);
-    final currency = 'orders.currency'.tr(context: context);
-    String money(double v) => '${OrdersFormatters.amount(v)} $currency';
+    String money(double v) =>
+        AppCurrency.format(context, OrdersFormatters.amount(v));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
