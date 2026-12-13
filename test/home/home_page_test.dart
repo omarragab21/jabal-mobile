@@ -148,7 +148,19 @@ void main() {
     Finder inCard(String text) =>
         find.descendant(of: card, matching: find.text(text));
     expect(inCard('فيتامين د3 5000 وحدة'), findsOneWidget);
-    expect(inCard('60 كبسولة'), findsOneWidget);
+    // Like the website: no size on the card, the name gets two lines.
+    expect(inCard('60 كبسولة'), findsNothing);
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: card,
+              matching: find.byKey(const ValueKey('product-card-name')),
+            ),
+          )
+          .maxLines,
+      2,
+    );
     expect(inCard('8.25 د.أ'), findsOneWidget);
     final old = tester.widget<Text>(inCard('9.75 د.أ'));
     expect(old.style?.decoration, TextDecoration.lineThrough);
@@ -228,7 +240,7 @@ void main() {
     Finder inCard(String text) =>
         find.descendant(of: card, matching: find.text(text));
     expect(inCard('Vitamin D3 5000 IU'), findsOneWidget);
-    expect(inCard('60 capsules'), findsOneWidget);
+    expect(inCard('60 capsules'), findsNothing);
     expect(
       tester.getTopLeft(inCard('8.25 JOD')).dx,
       closeTo(tester.getTopLeft(card).dx, 0.5),

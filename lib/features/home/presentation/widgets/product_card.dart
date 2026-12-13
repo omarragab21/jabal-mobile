@@ -50,7 +50,6 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final oldPrice = product.oldPrice;
-    final size = product.sizeLabel;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -96,21 +95,24 @@ class ProductCard extends StatelessWidget {
             ),
           ),
           SizedBox(height: 4.h),
-          Text(
-            product.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.textMdRegular.copyWith(
-              color: AppColors.textDefault,
-            ),
-          ),
-          SizedBox(height: 2.h),
-          Text(
-            size ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.textSmRegular.copyWith(
-              color: AppColors.textSecondary,
+          // Like the website: the category, then the name on at most two
+          // lines (no size). Two lines are always kept, so cards side by
+          // side line up.
+          SizedBox(
+            // 2 lines of 24 (the style's line height, forced below).
+            height: 48.sp,
+            child: Text(
+              product.name,
+              key: const ValueKey('product-card-name'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.textMdRegular.copyWith(
+                color: AppColors.textDefault,
+              ),
+              strutStyle: StrutStyle.fromTextStyle(
+                AppTextStyles.textMdRegular,
+                forceStrutHeight: true,
+              ),
             ),
           ),
           SizedBox(height: 2.h),
