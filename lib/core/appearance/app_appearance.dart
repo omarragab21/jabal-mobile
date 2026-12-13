@@ -1,6 +1,10 @@
 import 'package:flutter/painting.dart';
 
 import '../utils/json_reader.dart';
+import '../utils/mobile_settings.dart';
+import 'store_content.dart';
+
+export 'store_content.dart';
 
 /// The loader shapes the dashboard offers (Mobile settings > Loading screen).
 enum LoaderShape {
@@ -54,6 +58,7 @@ class AppAppearance {
     this.skeletonHighlight = const Color(0xFFF6F7F9),
     this.currencySymbol = const {},
     this.currencyBefore = false,
+    this.store = const StoreContent(),
   });
 
   static const AppAppearance defaults = AppAppearance();
@@ -153,9 +158,13 @@ class AppAppearance {
   final Map<String, String> currencySymbol;
   final bool currencyBefore;
 
+  /// The rest of what the dashboard controls (home, product screen, About).
+  final StoreContent store;
+
   /// Reads the `data` map of `GET /v1/mobile/settings` (or the copy kept on
   /// the phone). Keys that are not there or not valid keep the defaults.
-  factory AppAppearance.fromSettings(Map<String, dynamic> settings) {
+  factory AppAppearance.fromSettings(Map<String, dynamic> raw) {
+    final settings = mobileFirst(raw);
     const d = defaults;
     Map<String, String> texts(String ar, String en) => {
       'ar': ?JsonReader.stringOrNull(settings[ar]),
@@ -195,6 +204,7 @@ class AppAppearance {
       currencySymbol: currency.length == 2 ? currency : const {},
       currencyBefore:
           JsonReader.string(settings[kCurrencyPosition]) == 'before',
+      store: StoreContent.fromSettings(settings, parseColor: parseColor),
     );
   }
 
@@ -233,7 +243,13 @@ class AppAppearance {
   /// The setting keys of [settings] that belong to the app, as kept on the
   /// phone between launches.
   static Map<String, dynamic> pick(Map<String, dynamic> settings) => {
-    for (final key in keys)
+    for (final key in {
+      ...keys,
+      for (final key in StoreContent.keys) ...[
+        key,
+        if (!key.startsWith('mobile_')) 'mobile_$key',
+      ],
+    })
       if (settings.containsKey(key)) key: settings[key],
   };
 }

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../storage/local_storage.dart';
 import '../storage/storage_keys.dart';
+import '../theme/app_colors.dart';
 import '../utils/json_reader.dart';
 import 'app_appearance.dart';
 
@@ -21,7 +22,14 @@ class AppearanceController extends ValueNotifier<AppAppearance> {
     Future<void> Function(String url)? prefetchImage,
   }) : _fetch = fetch,
        _prefetchImage = prefetchImage,
-       super(_readCached(_storage));
+       super(_readCached(_storage)) {
+    _applyColor();
+    addListener(_applyColor);
+  }
+
+  /// The store's colour is read all over the app as [AppColors.primary].
+  void _applyColor() =>
+      AppColors.primary = value.store.primaryColor ?? AppColors.brand;
 
   final LocalStorage _storage;
 

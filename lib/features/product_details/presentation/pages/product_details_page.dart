@@ -19,9 +19,8 @@ import '../../domain/entities/product_details.dart';
 import '../cubit/product_details_cubit.dart';
 import '../widgets/add_to_cart_bar.dart';
 import '../widgets/page_dots.dart';
+import '../widgets/product_info.dart';
 import '../widgets/round_icon_button.dart';
-import '../widgets/variant_selector.dart';
-import '../../domain/entities/product_variant.dart';
 import '../widgets/viewers_chip.dart';
 import 'image_preview_page.dart';
 import '../../../../core/widgets/shimmer.dart';
@@ -49,6 +48,7 @@ class ProductDetailsPage extends StatefulWidget {
 class _ProductDetailsPageState extends State<ProductDetailsPage> {
   String? _languageCode;
   final PageController _pages = PageController();
+  final ScrollController _scroll = ScrollController();
 
   @override
   void didChangeDependencies() {
@@ -63,6 +63,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   @override
   void dispose() {
     _pages.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -170,40 +171,43 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
             body: Column(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _Gallery(
-                          product: product,
-                          favoriteId: cubit.args.productId,
-                          controller: _pages,
-                          cartCount: state.cartCount,
-                          onPageChanged: cubit.selectImage,
-                          onOpenImage: () =>
-                              _preview(product, state.imageIndex),
-                          onBack: () => Navigator.of(context).maybePop(),
-                          onShare: () => _share(cubit, product),
-                          onCart: () => widget.onOpenCart(context),
-                          backLabel: _t('back'),
-                          shareLabel: _t('share'),
-                          cartLabel: _t('cart'),
-                        ),
-                        SizedBox(height: 12.h),
-                        PageDots(
-                          count: product.gallery.length,
-                          index: state.imageIndex,
-                        ),
-                        _Info(
-                          product: product,
-                          onOpenCategory: () => widget.onOpenCategory(
-                            context,
-                            product.categoryId,
+                  child: _StatusBarBackdrop(
+                    controller: _scroll,
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Gallery(
+                            product: product,
+                            favoriteId: cubit.args.productId,
+                            controller: _pages,
+                            cartCount: state.cartCount,
+                            onPageChanged: cubit.selectImage,
+                            onOpenImage: () =>
+                                _preview(product, state.imageIndex),
+                            onBack: () => Navigator.of(context).maybePop(),
+                            onShare: () => _share(cubit, product),
+                            onCart: () => widget.onOpenCart(context),
+                            backLabel: _t('back'),
+                            shareLabel: _t('share'),
+                            cartLabel: _t('cart'),
                           ),
-                          detailsTitle: _t('details_title'),
-                          onSelectVariant: cubit.selectVariant,
-                        ),
-                      ],
+                          SizedBox(height: 12.h),
+                          PageDots(
+                            count: product.gallery.length,
+                            index: state.imageIndex,
+                          ),
+                          ProductInfo(
+                            product: product,
+                            onOpenCategory: () => widget.onOpenCategory(
+                              context,
+                              product.categoryId,
+                            ),
+                            onSelectVariant: cubit.selectVariant,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -231,6 +235,45 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Once the pictures have scrolled away, keeps the clock and battery readable
+/// over the text passing under them.
+class _StatusBarBackdrop extends StatelessWidget {
+  const _StatusBarBackdrop({required this.controller, required this.child});
+
+  final ScrollController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.paddingOf(context).top;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: height,
+          child: ListenableBuilder(
+            listenable: controller,
+            builder: (_, _) {
+              final covered =
+                  controller.hasClients && controller.offset > 456.h - height;
+              return covered
+                  ? const ColoredBox(
+                      key: ValueKey('product-status-backdrop'),
+                      color: AppColors.backgroundBody,
+                    )
+                  : const SizedBox.shrink();
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -384,132 +427,6 @@ class _FavoriteAction extends StatelessWidget {
                 width: 24.r,
                 height: 24.r,
               ),
-      ),
-    );
-  }
-}
-
-/// From this many pieces down the page says how few are left.
-const int _lowStock = 5;
-
-class _Separator extends StatelessWidget {
-  const _Separator();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(vertical: 16.h),
-    child: const Divider(height: 1, color: AppColors.neutral200),
-  );
-}
-
-/// Category link, name, prices, the versions to choose from and the
-/// description.
-class _Info extends StatelessWidget {
-  const _Info({
-    required this.product,
-    required this.onOpenCategory,
-    required this.detailsTitle,
-    required this.onSelectVariant,
-  });
-
-  final ProductDetails product;
-  final VoidCallback onOpenCategory;
-  final String detailsTitle;
-  final ValueChanged<ProductVariant> onSelectVariant;
-
-  @override
-  Widget build(BuildContext context) {
-    String money(double v) => AppCurrency.format(context, v.toStringAsFixed(2));
-    final old = product.oldPrice;
-    final choices = product.variantChoices;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            key: const ValueKey('product-category'),
-            onTap: onOpenCategory,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  product.categoryName,
-                  style: AppTextStyles.textMdRegular.copyWith(
-                    color: AppColors.textDefault,
-                  ),
-                ),
-                SizedBox(width: 4.w),
-                // Material mirrors this icon in RTL, so it points to the end
-                // edge in both languages (left in Arabic).
-                Icon(
-                  Icons.chevron_right,
-                  size: 20.r,
-                  color: AppColors.textDefault,
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            product.name,
-            style: AppTextStyles.textLgBold.copyWith(
-              color: AppColors.textDefault,
-              fontSize: 20.sp,
-              height: 28 / 20,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-          SizedBox(height: 12.h),
-          Wrap(
-            spacing: 8.w,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                money(product.finalPrice),
-                style: AppTextStyles.displayXsBold.copyWith(
-                  color: AppColors.primary,
-                ),
-              ),
-              if (old != null)
-                Text(
-                  money(old),
-                  style: AppTextStyles.textMdRegular.copyWith(
-                    color: AppColors.textSecondary,
-                    decoration: TextDecoration.lineThrough,
-                  ),
-                ),
-            ],
-          ),
-          if (product.inStock && product.stock <= _lowStock) ...[
-            SizedBox(height: 4.h),
-            Text(
-              'product_details.low_stock'.tr(
-                context: context,
-                namedArgs: {'count': '${product.stock}'},
-              ),
-              style: AppTextStyles.textSmBold.copyWith(color: AppColors.error),
-            ),
-          ],
-          const _Separator(),
-          if (choices.isNotEmpty) ...[
-            VariantSelector(groups: choices, onSelect: onSelectVariant),
-            const _Separator(),
-          ],
-          Text(
-            detailsTitle,
-            style: AppTextStyles.textLgBold.copyWith(
-              color: AppColors.textDefault,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            product.description,
-            style: AppTextStyles.textMdRegular.copyWith(
-              color: AppColors.textLabel,
-            ),
-          ),
-        ],
       ),
     );
   }

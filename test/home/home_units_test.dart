@@ -96,6 +96,8 @@ class _FailingRemote implements HomeRemoteDataSource {
   @override
   Future<List<NewsItemModel>> fetchNews(String languageCode) async => [];
   @override
+  Future<List<String>> fetchNewsLines(String languageCode) async => [];
+  @override
   Future<String> fetchNewsBlocks(String id, String languageCode) async => '';
   @override
   Future<List<OfferModel>> fetchOffers(String languageCode) async => [];
@@ -221,6 +223,29 @@ void main() {
   });
 
   group('news from the API', () {
+    test('the bar\'s lines are the news bar module\'s active ones', () async {
+      final client = FakeApiClient(
+        (_) => {
+          'data': [
+            {
+              'id': 2,
+              'description': 'عرض الشتاء',
+              'is_active': true,
+              'translations': {
+                'en': {'description': 'Winter offer'},
+              },
+            },
+            {'id': 3, 'description': 'مخفي', 'is_active': false},
+            {'id': 4, 'description': '  ', 'is_active': true},
+          ],
+        },
+      );
+      final remote = ApiHomeRemoteDataSource(client);
+      expect(await remote.fetchNewsLines('ar'), ['عرض الشتاء']);
+      expect(await remote.fetchNewsLines('en'), ['Winter offer']);
+      expect(client.calls.first.path, '/v1/mobile/new-paper-lines');
+    });
+
     test('asks /v1/mobile/blog-posts, not the settings', () async {
       final client = FakeApiClient(
         (_) => {
@@ -422,7 +447,7 @@ void main() {
         expect(section.products, isNotEmpty);
         expect(
           section.products.every(
-            (p) => section.category.allIds.contains(p.categoryId),
+            (p) => section.category!.allIds.contains(p.categoryId),
           ),
           isTrue,
         );
@@ -584,7 +609,7 @@ void main() {
 
     test('home sections include the sub-category products', () async {
       final data = ((await repository.getHome('ar')) as Success<HomeData>).data;
-      final vitamins = data.sections.firstWhere((s) => s.category.id == 64);
+      final vitamins = data.sections.firstWhere((s) => s.category!.id == 64);
       expect(vitamins.products.map((p) => p.id), [104, 105, 106, 119, 120]);
     });
 

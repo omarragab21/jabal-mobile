@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../home/domain/entities/product.dart';
 import 'product_variant.dart';
 import 'variant_picker.dart';
 
@@ -31,6 +32,15 @@ class ProductDetails extends Equatable {
     this.stock = 0,
     this.isActive = true,
     this.variants = const [],
+    this.brandName,
+    this.brandLogoUrl,
+    this.rating = 0,
+    this.reviewsCount = 0,
+    this.offerName,
+    this.features = const [],
+    this.usage = const [],
+    this.shippingNotes = const [],
+    this.attributes = const [],
   }) : assert(price >= 0 && finalPrice >= 0);
 
   final int id;
@@ -56,6 +66,26 @@ class ProductDetails extends Equatable {
   /// Every version of this product, this one included. Empty or one entry when
   /// there is nothing to choose.
   final List<ProductVariant> variants;
+
+  /// Null when the product has no brand.
+  final String? brandName;
+  final String? brandLogoUrl;
+
+  /// The average of [reviewsCount] reviews, 0..5.
+  final double rating;
+  final int reviewsCount;
+
+  /// The offer the product is part of, if any.
+  final String? offerName;
+
+  /// The store's notes, one line each: the main points, how to use it, and
+  /// delivery and returns.
+  final List<String> features;
+  final List<String> usage;
+  final List<String> shippingNotes;
+
+  /// The options of the product shown (flavour, size, ...).
+  final List<ProductAttribute> attributes;
 
   /// Every picture of every version, one after the other (a picture shared by
   /// several versions appears once, under the first). Without versions'
@@ -113,12 +143,25 @@ class ProductDetails extends Equatable {
     stock: v.stock,
     isActive: v.isActive,
     variants: variants,
+    brandName: brandName,
+    brandLogoUrl: brandLogoUrl,
+    rating: rating,
+    reviewsCount: reviewsCount,
+    offerName: offerName,
+    features: features,
+    usage: usage,
+    shippingNotes: shippingNotes,
+    attributes: v.options.isEmpty ? attributes : v.options,
   );
 
   bool get hasDiscount => finalPrice < price;
 
   /// The crossed-out price; null when there is no discount.
   double? get oldPrice => hasDiscount ? price : null;
+
+  /// Whole percent saved (15 for 15%), 0 without a discount.
+  int get discountPercent =>
+      hasDiscount ? ((price - finalPrice) / price * 100).round() : 0;
 
   bool get inStock => isActive && stock > 0;
 
@@ -139,5 +182,14 @@ class ProductDetails extends Equatable {
     stock,
     isActive,
     variants,
+    brandName,
+    brandLogoUrl,
+    rating,
+    reviewsCount,
+    offerName,
+    features,
+    usage,
+    shippingNotes,
+    attributes,
   ];
 }

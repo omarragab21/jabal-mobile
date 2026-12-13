@@ -35,6 +35,11 @@ class HomeRepositoryImpl implements HomeRepository {
           .fetchBrands(languageCode)
           .then<List<Brand>>((brands) => brands)
           .onError<AppException>((_, _) => const <Brand>[]),
+      // The same for the news bar lines.
+      _remote
+          .fetchNewsLines(languageCode)
+          .then<List<String>>((lines) => lines)
+          .onError<AppException>((_, _) => const <String>[]),
     ]);
     final news = results[0]! as List<NewsItem>;
     final banners = results[1]! as List<HomeBanner>;
@@ -45,8 +50,13 @@ class HomeRepositoryImpl implements HomeRepository {
     final offers = results[4]! as List<Offer>;
     final brands = results[5]! as List<Brand>;
     final byId = {for (final product in products) product.id: product};
+    final active = [
+      for (final product in products)
+        if (product.isActive) product,
+    ];
     return HomeData(
       news: news,
+      newsLines: results[6]! as List<String>,
       offers: [
         for (final offer in offers)
           if (_offerProducts(offer, byId) case final items
@@ -56,10 +66,8 @@ class HomeRepositoryImpl implements HomeRepository {
       banners: sortedBanners,
       brands: brands,
       categories: categories,
-      sections: HomeData.sectionsOf(categories, [
-        for (final product in products)
-          if (product.isActive) product,
-      ]),
+      sections: HomeData.sectionsOf(categories, active),
+      products: active,
     );
   });
 

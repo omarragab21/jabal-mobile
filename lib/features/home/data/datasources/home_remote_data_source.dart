@@ -12,6 +12,9 @@ import '../models/product_model.dart';
 abstract interface class HomeRemoteDataSource {
   Future<List<NewsItemModel>> fetchNews(String languageCode);
 
+  /// The texts of the news bar, as written in the dashboard.
+  Future<List<String>> fetchNewsLines(String languageCode);
+
   /// The content blocks of one post as HTML ('' when it has none).
   Future<String> fetchNewsBlocks(String id, String languageCode);
 

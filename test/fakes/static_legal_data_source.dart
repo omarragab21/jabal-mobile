@@ -1,3 +1,4 @@
+import 'package:dr_jabel/core/error/exceptions.dart';
 import 'package:dr_jabel/features/legal/data/datasources/legal_data_source.dart';
 import 'package:dr_jabel/features/legal/domain/entities/legal_document.dart';
 
@@ -15,6 +16,9 @@ class StaticLegalDataSource implements LegalDataSource {
     return switch (type) {
       LegalDocumentType.terms => ar ? _termsAr : _termsEn,
       LegalDocumentType.privacy => ar ? _privacyAr : _privacyEn,
+      // The bundled texts have no returns or FAQ page.
+      LegalDocumentType.returns ||
+      LegalDocumentType.faq => throw const NotFoundException(),
     };
   }
 

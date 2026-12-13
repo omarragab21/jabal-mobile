@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum LegalDocumentType { terms, privacy }
+enum LegalDocumentType { terms, privacy, returns, faq }
 
 class LegalSection extends Equatable {
   const LegalSection({required this.heading, required this.body});

@@ -16,7 +16,7 @@ Future<String> _readPackageVersion() async {
   return '${info.version} (${info.buildNumber})';
 }
 
-/// Policies (terms, privacy) and the about page.
+/// Policies (terms, privacy, returns, FAQ) and the about page.
 class LegalModule {
   LegalModule({required LegalDataSource source, AppVersionReader? readVersion})
     : _repository = LegalRepositoryImpl(source),
@@ -44,6 +44,9 @@ class LegalModule {
           onOpenTerms: () => _openDocument(navigator, LegalDocumentType.terms),
           onOpenPrivacy: () =>
               _openDocument(navigator, LegalDocumentType.privacy),
+          onOpenReturns: () =>
+              _openDocument(navigator, LegalDocumentType.returns),
+          onOpenFaq: () => _openDocument(navigator, LegalDocumentType.faq),
         ),
       ),
     );

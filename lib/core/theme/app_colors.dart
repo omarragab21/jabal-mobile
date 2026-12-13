@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 /// Design tokens taken from the Figma file (Jabal App).
 abstract final class AppColors {
-  static const Color primary = Color(
-    0xFF267B00,
-  ); // background/background-primary
+  static const Color brand = Color(0xFF267B00); // background/background-primary
+
+  /// The colour the dashboard set (Mobile settings > Visual identity), else
+  /// [brand]. AppearanceController keeps it up to date.
+  static Color primary = brand;
   static const Color backgroundBody = Color(
     0xFFF9FAFB,
   ); // background/background-body

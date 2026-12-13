@@ -67,7 +67,7 @@ _Look _look(ShareTarget target) => switch (target) {
     asset: 'assets/icons/account/x.svg',
     color: Color(0xFF000000),
   ),
-  ShareTarget.copyLink => const _Look(
+  ShareTarget.copyLink => _Look(
     asset: 'assets/icons/account/link.svg',
     color: AppColors.primary,
   ),

@@ -178,10 +178,20 @@ void main() {
       );
     });
 
-    test('only the app\'s keys are kept on the phone', () {
-      final picked = AppAppearance.pick(_dashboard);
-      expect(picked.keys, everyElement(startsWith('mobile_')));
-      expect(picked.containsKey('primary_color'), isFalse);
+    test('only the keys the app reads are kept on the phone', () {
+      final picked = AppAppearance.pick({
+        ..._dashboard,
+        'site_status': 'maintenance',
+        'seo_title_ar': 'x',
+        'legal_pages': <String, Object>{},
+      });
+      expect(
+        picked.keys,
+        everyElement(anyOf(startsWith('mobile_'), isIn(StoreContent.keys))),
+      );
+      expect(picked.containsKey('site_status'), isFalse);
+      expect(picked.containsKey('seo_title_ar'), isFalse);
+      expect(picked.containsKey('legal_pages'), isFalse);
     });
   });
 
@@ -226,7 +236,6 @@ void main() {
           jsonDecode(storage.getString(StorageKeys.appearance)!)
               as Map<String, dynamic>;
       expect(kept['mobile_currency_symbol_en'], 'SAR');
-      expect(kept.containsKey('primary_color'), isFalse);
       expect(
         AppearanceController(
           storage,

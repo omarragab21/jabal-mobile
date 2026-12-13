@@ -7,7 +7,7 @@ import '../../domain/entities/legal_document.dart';
 import 'legal_data_source.dart';
 
 /// The texts the store writes in its settings:
-/// `legal_pages.{terms|privacy}.{banner, sections[{title_ar, text_ar, ...}]}`.
+/// `legal_pages.{terms|privacy|returns|faq}.{banner, sections[{title_ar, text_ar, ...}]}`.
 class ApiLegalDataSource implements LegalDataSource {
   const ApiLegalDataSource(this._client);
 

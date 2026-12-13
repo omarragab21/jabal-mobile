@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/appearance/appearance_scope.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/brand.dart';
@@ -236,6 +237,12 @@ class _HomePageState extends State<HomePage> {
       );
     }
     final data = state.data;
+    final store = AppearanceScope.of(context).store;
+    final lang = _languageCode ?? 'ar';
+    // The dashboard's news lines and product lists replace the app's own.
+    final sections = store.homeLists.isEmpty
+        ? data.sections
+        : data.listsOf(store.homeLists, languageCode: lang, defaultTitle: _t);
     final side = EdgeInsets.symmetric(horizontal: 16.w);
     return RefreshIndicator(
       color: AppColors.primary,
@@ -247,9 +254,15 @@ class _HomePageState extends State<HomePage> {
         padding: EdgeInsets.only(bottom: 24.h),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          // The news bar: the blog posts (`/v1/mobile/blog-posts`) run by; a
-          // tap opens the full list.
-          if (data.news.isNotEmpty)
+          // The news bar: the lines of the dashboard's news bar module, else
+          // the blog posts (`/v1/mobile/blog-posts`); a tap opens the posts.
+          if (data.newsLines.isNotEmpty)
+            NewsTicker(
+              key: const ValueKey('home-news-lines'),
+              animate: widget.animations,
+              items: data.newsLines,
+            )
+          else if (data.news.isNotEmpty)
             GestureDetector(
               key: const ValueKey('home-news-bar'),
               behavior: HitTestBehavior.opaque,
@@ -282,7 +295,9 @@ class _HomePageState extends State<HomePage> {
             SizedBox(height: 16.h),
             OffersRow(
               key: const ValueKey('home-offers'),
-              title: _t('offers_title'),
+              title: store.offersTitle.isEmpty
+                  ? _t('offers_title')
+                  : store.offersTitle.of(lang),
               offers: data.offers,
               onOpen: _openOffer,
             ),
@@ -298,6 +313,17 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           SizedBox(height: 16.h),
+          if (!store.categoriesTitle.isEmpty)
+            Padding(
+              key: const ValueKey('home-categories-title'),
+              padding: side.copyWith(bottom: 12.h),
+              child: Text(
+                store.categoriesTitle.of(lang),
+                style: AppTextStyles.textMdBold.copyWith(
+                  color: AppColors.textDefault,
+                ),
+              ),
+            ),
           Padding(
             padding: side,
             child: CategoryGrid(
@@ -316,7 +342,7 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           ),
-          for (final (index, section) in data.sections.indexed) ...[
+          for (final (index, section) in sections.indexed) ...[
             // The brands sit after the second product row (or at the end).
             if (index == _brandsAfter && data.brands.isNotEmpty) ...[
               SizedBox(height: 24.h),
@@ -333,12 +359,15 @@ class _HomePageState extends State<HomePage> {
             ProductSection(
               title: section.title,
               seeAllLabel: _t('see_all'),
-              onSeeAll: () => widget.onOpenCategory?.call(section.category),
+              // A list that is not one category opens all categories.
+              onSeeAll: () => switch (section.category) {
+                final category? => widget.onOpenCategory?.call(category),
+                null => widget.onOpenCategories?.call(),
+              },
               cards: [for (final p in section.products) _card(p)],
             ),
           ],
-          if (data.sections.length <= _brandsAfter &&
-              data.brands.isNotEmpty) ...[
+          if (sections.length <= _brandsAfter && data.brands.isNotEmpty) ...[
             SizedBox(height: 24.h),
             BrandsRow(
               key: const ValueKey('home-brands'),

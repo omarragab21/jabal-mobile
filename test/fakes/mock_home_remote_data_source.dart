@@ -36,6 +36,10 @@ class MockHomeRemoteDataSource implements HomeRemoteDataSource {
       _respond(() => NewsItemModel.publishedList(mockBlogPosts));
 
   @override
+  Future<List<String>> fetchNewsLines(String languageCode) =>
+      _respond(() => const []);
+
+  @override
   Future<String> fetchNewsBlocks(String id, String languageCode) =>
       _respond(() => '');
 

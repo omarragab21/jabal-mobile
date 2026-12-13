@@ -39,7 +39,7 @@ class PaymentCardView extends StatelessWidget {
         padding: EdgeInsets.all(20.r),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12.r),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: AlignmentDirectional.topStart,
             end: AlignmentDirectional.bottomEnd,
             colors: [AppColors.textDisplay, AppColors.primary],

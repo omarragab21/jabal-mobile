@@ -42,6 +42,24 @@ class ApiHomeRemoteDataSource implements HomeRemoteDataSource {
     return contact;
   }
 
+  /// The dashboard's news bar module: `GET /v1/mobile/new-paper-lines`, the
+  /// lines the website shows too. A 404 is simply no lines.
+  @override
+  Future<List<String>> fetchNewsLines(String languageCode) async {
+    try {
+      final json = await _get('/v1/mobile/new-paper-lines', languageCode);
+      return [
+        for (final line in JsonReader.mapList(json['data']))
+          if (JsonReader.boolean(line['is_active'], true))
+            if (JsonReader.translated(line, 'description', languageCode)
+                case final text when text.isNotEmpty)
+              text,
+      ];
+    } on NotFoundException {
+      return const [];
+    }
+  }
+
   /// The news come from the blog: `GET /v1/mobile/blog-posts`, answered in
   /// the language of the header. News never stop the home page: a 404 is
   /// simply no news.

@@ -176,6 +176,8 @@
     "share": "Share the app"
   },
   "home": {
+    "featured": "Featured products",
+    "new_arrivals": "New arrivals",
     "search_hint": "Search for a product ...",
     "clear_search": "Clear search",
     "ask_pharmacist": "Ask the pharmacist",
@@ -326,6 +328,11 @@
     "policies": "Policies",
     "terms": "Terms and conditions",
     "privacy": "Privacy policy",
+    "returns": "Returns & exchange",
+    "faq": "FAQ",
+    "address": "Address",
+    "working_hours": "Working hours",
+    "friday": "Friday",
     "about": "About the app",
     "app_name": "Dr Jabal",
     "version": "Version",
@@ -421,6 +428,14 @@
     "cancellation_reason_empty": "No reason was given for cancelling this order."
   },
   "product_details": {
+    "discount": "{percent}% off",
+    "reviews": "({count} reviews)",
+    "tab_overview": "Overview",
+    "tab_features": "Features",
+    "tab_specs": "Specifications",
+    "tab_installation": "How to use",
+    "tab_shipping": "Shipping & returns",
+    "brand": "Brand",
     "standard_option": "Standard",
     "low_stock": "Only {count} left",
     "unavailable_option": "Out of stock",

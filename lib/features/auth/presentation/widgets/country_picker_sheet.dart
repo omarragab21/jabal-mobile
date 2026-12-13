@@ -103,7 +103,7 @@ class _CountryPickerSheetState extends State<CountryPickerSheet> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(4.r),
-                    borderSide: const BorderSide(color: AppColors.primary),
+                    borderSide: BorderSide(color: AppColors.primary),
                   ),
                 ),
               ),
@@ -146,10 +146,7 @@ class _CountryPickerSheetState extends State<CountryPickerSheet> {
                               ),
                               if (isSelected) ...[
                                 SizedBox(width: 8.w),
-                                const Icon(
-                                  Icons.check,
-                                  color: AppColors.primary,
-                                ),
+                                Icon(Icons.check, color: AppColors.primary),
                               ],
                             ],
                           ),

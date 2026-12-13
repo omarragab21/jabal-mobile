@@ -176,6 +176,8 @@
     "share": "شارك التطبيق"
   },
   "home": {
+    "featured": "منتجات مميزة",
+    "new_arrivals": "وصل حديثًا",
     "search_hint": "ابحث عن منتج ...",
     "clear_search": "مسح البحث",
     "ask_pharmacist": "اسأل الصيدلي",
@@ -326,6 +328,11 @@
     "policies": "السياسات",
     "terms": "الشروط والأحكام",
     "privacy": "سياسة الخصوصية",
+    "returns": "سياسة الإرجاع والاستبدال",
+    "faq": "الأسئلة الشائعة",
+    "address": "العنوان",
+    "working_hours": "ساعات العمل",
+    "friday": "الجمعة",
     "about": "عن التطبيق",
     "app_name": "دكتور جبل",
     "version": "الإصدار",
@@ -421,6 +428,14 @@
     "cancellation_reason_empty": "لم يُذكر سبب لإلغاء هذا الطلب."
   },
   "product_details": {
+    "discount": "خصم {percent}%",
+    "reviews": "({count} تقييم)",
+    "tab_overview": "نظرة عامة",
+    "tab_features": "المميزات",
+    "tab_specs": "المواصفات",
+    "tab_installation": "طريقة الاستخدام",
+    "tab_shipping": "الشحن والإرجاع",
+    "brand": "العلامة التجارية",
     "standard_option": "أساسي",
     "low_stock": "باقي {count} فقط",
     "unavailable_option": "غير متوفر",

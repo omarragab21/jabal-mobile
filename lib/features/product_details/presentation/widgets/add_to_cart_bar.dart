@@ -68,7 +68,16 @@ class AddToCartBar extends StatelessWidget {
                         Expanded(
                           child: Text(label, overflow: TextOverflow.ellipsis),
                         ),
-                        if (total != null) Text(total!),
+                        // A very large total shrinks rather than overflowing.
+                        if (total != null)
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: 104.w),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Text(total!),
+                            ),
+                          ),
                       ],
                     ),
                   ),

@@ -12,7 +12,24 @@ abstract final class ProductDetailsModel {
   ) {
     final (price, paid) = _prices(json);
     final category = JsonReader.map(json['category']);
+    final brand = JsonReader.map(json['brand']);
+    final offer = JsonReader.map(json['offer']);
+    List<String> lines(String field) =>
+        _lines(JsonReader.translated(json, field, languageCode));
     return ProductDetails(
+      brandName: JsonReader.stringOrNull(
+        JsonReader.translated(brand, 'name', languageCode),
+      ),
+      brandLogoUrl: mediaUrl(JsonReader.stringOrNull(brand['logo_url'])),
+      rating: JsonReader.decimal(json['rating']).clamp(0, 5),
+      reviewsCount: JsonReader.integer(json['reviews_count']),
+      offerName: JsonReader.stringOrNull(
+        JsonReader.translated(offer, 'name', languageCode),
+      ),
+      features: lines('key_features'),
+      usage: lines('tips'),
+      shippingNotes: lines('shipping_info'),
+      attributes: ProductModel.attributesFrom(json['attributes']),
       id: JsonReader.integer(json['id']),
       name: JsonReader.translated(json, 'name', languageCode),
       categoryId: JsonReader.integer(json['category_id'] ?? category['id']),
@@ -34,6 +51,14 @@ abstract final class ProductDetailsModel {
       ],
     );
   }
+
+  /// One note per line; bullets the writer typed are dropped.
+  static List<String> _lines(String text) => [
+    for (final line in text.split('\n'))
+      if (line.replaceFirst(RegExp(r'^\s*[-•*·]+\s*'), '').trim()
+          case final note when note.isNotEmpty)
+        note,
+  ];
 
   static ProductVariant _variant(Map<String, dynamic> json) {
     final (price, paid) = _prices(json);
